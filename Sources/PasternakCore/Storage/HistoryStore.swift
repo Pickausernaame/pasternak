@@ -7,6 +7,8 @@ public final class HistoryStore {
     public static let inlineLimit = 256 * 1024
 
     public private(set) var items: [ClipItem]
+    /// The user's own secret decisions (⌘S), by content hash; they win over detection.
+    @ObservationIgnored public private(set) var secretOverrides: [String: Bool]
     @ObservationIgnored public var onChange: (() -> Void)?
 
     @ObservationIgnored private let blobs: BlobStore
@@ -14,9 +16,10 @@ public final class HistoryStore {
     @ObservationIgnored private let maxAge: TimeInterval
     @ObservationIgnored private let now: () -> Date
 
-    public init(items: [ClipItem], blobs: BlobStore, maxItems: Int = 1000,
+    public init(items: [ClipItem], secretOverrides: [String: Bool] = [:], blobs: BlobStore, maxItems: Int = 1000,
                 maxAge: TimeInterval = 30 * 24 * 3600, now: @escaping () -> Date = Date.init) {
         self.items = items.sorted { $0.createdAt > $1.createdAt }
+        self.secretOverrides = secretOverrides
         self.blobs = blobs
         self.maxItems = maxItems
         self.maxAge = maxAge
@@ -31,8 +34,12 @@ public final class HistoryStore {
             item.representations[i].inline = nil
             item.representations[i].blobID = id
         }
+        item.secretReason = resolvedSecret(for: item)
+        item = item.withSearchText()
         if let dup = items.firstIndex(where: { $0.contentHash == item.contentHash }) {
-            discard(items.remove(at: dup))
+            let old = items.remove(at: dup)
+            item.id = old.id  // stable id: `pasternak get <id>` in scripts keeps working
+            discard(old)
         }
         items.insert(item, at: 0)
         enforceLimits()
@@ -48,15 +55,52 @@ public final class HistoryStore {
         onChange?()
     }
 
+    public func item(shortID: String) -> ClipItem? {
+        let key = shortID.lowercased()
+        return items.first { $0.shortID == key || $0.id.uuidString.lowercased() == key }
+    }
+
+    /// Marks or unmarks an item as secret; remembered for future copies of the same content.
+    public func setSecret(id: UUID, _ secret: Bool) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        secretOverrides[items[index].contentHash] = secret
+        items[index].secretReason = secret ? .manual : nil
+        items[index] = items[index].withSearchText()
+        onChange?()
+    }
+
+    /// One-time pass marking secrets in history recorded before secret detection existed.
+    public func rescanForSecrets() {
+        var changed = false
+        for i in items.indices where !items[i].isSecret {
+            if let reason = resolvedSecret(for: items[i]) {
+                items[i].secretReason = reason
+                items[i] = items[i].withSearchText()
+                changed = true
+            }
+        }
+        if changed { onChange?() }
+    }
+
+    private func resolvedSecret(for item: ClipItem) -> SecretReason? {
+        if let manual = secretOverrides[item.contentHash] { return manual ? .manual : nil }
+        if let given = item.secretReason { return given }
+        guard item.kind == .text || item.kind == .link, let text = item.plainText,
+              let match = SecretDetector.detect(text) else { return nil }
+        return .detected(match.rule)
+    }
+
     public func delete(id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         discard(items.remove(at: index))
+        pruneOverrides()
         onChange?()
     }
 
     public func clear() {
         for item in items { discard(item) }
         items.removeAll()
+        secretOverrides.removeAll()
         onChange?()
     }
 
@@ -87,7 +131,14 @@ public final class HistoryStore {
             items.removeLast(items.count - maxItems)
         }
         for item in removed { discard(item) }
+        if !removed.isEmpty { pruneOverrides() }
         return !removed.isEmpty
+    }
+
+    private func pruneOverrides() {
+        guard !secretOverrides.isEmpty else { return }
+        let live = Set(items.map(\.contentHash))
+        secretOverrides = secretOverrides.filter { live.contains($0.key) }
     }
 
     private func discard(_ item: ClipItem) {

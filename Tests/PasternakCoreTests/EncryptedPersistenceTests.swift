@@ -11,9 +11,9 @@ struct EncryptedPersistenceTests {
     @Test func roundTripIsEncryptedOnDisk() throws {
         let items = [Fx.item("Intel N100")]
         let p = EncryptedPersistence(directory: dir, keys: key)
-        try p.save(items)
+        try p.save(HistoryFile(items: items))
         #expect(try Data(contentsOf: historyFile).range(of: Data("Intel N100".utf8)) == nil)
-        #expect(p.load() == .loaded(items))
+        #expect(p.load() == .loaded(HistoryFile(items: items)))
     }
 
     @Test func corruptedHistoryIsMovedAsideAndStartsEmpty() throws {
@@ -28,7 +28,7 @@ struct EncryptedPersistenceTests {
     }
 
     @Test func wrongKeyIsTreatedAsCorruption() throws {
-        try EncryptedPersistence(directory: dir, keys: key).save([Fx.item("x")])
+        try EncryptedPersistence(directory: dir, keys: key).save(HistoryFile(items: [Fx.item("x")]))
         let other = StaticKeyProvider(SymmetricKey(size: .bits256))
         guard case .recoveredFromCorruption = EncryptedPersistence(directory: dir, keys: other).load() else {
             Issue.record("expected recovery")

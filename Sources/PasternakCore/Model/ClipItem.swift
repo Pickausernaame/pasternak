@@ -22,6 +22,18 @@ public enum ClipKind: String, Codable, Sendable {
     case text, link, image, files, other
 }
 
+public enum SecretReason: Codable, Equatable, Sendable {
+    case concealedMarker, passwordManager, detected(String), manual
+
+    public var label: String {
+        switch self {
+        case .concealedMarker, .passwordManager: "password"
+        case .detected(let rule): rule
+        case .manual: "marked"
+        }
+    }
+}
+
 /// One stored pasteboard representation. Exactly one of `inline` / `blobID` is set.
 public struct StoredRepresentation: Codable, Equatable, Sendable {
     public var itemIndex: Int
@@ -49,6 +61,8 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
     public var byteSize: Int
     public var contentHash: String
     public var searchText: String
+    /// Non-nil when the item is a secret. Optional so history files from v1 decode unchanged.
+    public var secretReason: SecretReason?
 
     public init(id: UUID = UUID(), kind: ClipKind, createdAt: Date, source: SourceApp,
                 representations: [StoredRepresentation], plainText: String? = nil, url: URL? = nil,
@@ -70,6 +84,29 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
 }
 
 extension ClipItem {
+    public var isSecret: Bool { secretReason != nil }
+
+    /// First 8 hex characters of the id, used by the CLI and MCP.
+    public var shortID: String { String(id.uuidString.lowercased().prefix(8)) }
+
+    /// Searchable text of a non-secret item (content, URL, file names, source app).
+    public var contentSearchText: String {
+        ([plainText, url?.absoluteString] + fileURLs.map(\.lastPathComponent) + [source.name])
+            .compactMap { $0 }
+            .joined(separator: "\n")
+    }
+
+    /// Searchable text of a secret: never the value itself.
+    public var secretSearchText: String {
+        [source.name, "secret", secretReason?.label].compactMap { $0 }.joined(separator: "\n")
+    }
+
+    func withSearchText() -> ClipItem {
+        var copy = self
+        copy.searchText = isSecret ? secretSearchText : contentSearchText
+        return copy
+    }
+
     /// True when this is a file item and at least one referenced file no longer exists.
     public var missingFiles: Bool {
         kind == .files && fileURLs.contains { !FileManager.default.fileExists(atPath: $0.path) }

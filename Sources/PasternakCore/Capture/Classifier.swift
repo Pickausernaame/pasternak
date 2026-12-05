@@ -68,14 +68,11 @@ public enum Classifier {
             }
         }
 
-        let search = ([plainText, url?.absoluteString] + fileURLs.map(\.lastPathComponent) + [source.name])
-            .compactMap { $0 }
-            .joined(separator: "\n")
-
         return ClipItem(kind: kind, createdAt: now, source: source, representations: reps,
                         plainText: plainText, url: url, fileURLs: fileURLs, thumbnailPNG: thumbnail,
                         byteSize: reps.reduce(0) { $0 + ($1.inline?.count ?? 0) },
-                        contentHash: sha256(primary), searchText: search)
+                        contentHash: sha256(primary), searchText: "")
+            .withSearchText()
     }
 
     /// Returns PNG bytes of the first image in the snapshot. A TIFF without a PNG sibling is

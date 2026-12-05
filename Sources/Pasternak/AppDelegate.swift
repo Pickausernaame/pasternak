@@ -16,6 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: HotKey?
     private var statusItem: NSStatusItem!
     private var saveTask: Task<Void, Never>?
+    private var didRescan = false
+
+    private var historyFile: HistoryFile {
+        HistoryFile(items: store.items, secretOverrides: store.secretOverrides, didRescan: didRescan)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         log.notice("Launch: start")
@@ -25,13 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let persistence = EncryptedPersistence(directory: dir, keys: keys)
         let blobs = EncryptedBlobStore(directory: dir, keys: keys)
 
-        var initial: [ClipItem] = []
+        var initial = HistoryFile(items: [])
         var canSave = true
         log.notice("Launch: loading history")
         let loaded = persistence.load()
         log.notice("Launch: load result \(String(describing: loaded).prefix(40), privacy: .public)")
         switch loaded {
-        case .loaded(let items): initial = items
+        case .loaded(let file): initial = file
         case .empty: break
         case .recoveredFromCorruption(let movedTo):
             log.error("History unreadable, moved to \(movedTo.path, privacy: .public)")
@@ -41,14 +46,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert("Pasternak couldn't access its encryption key in Keychain. History won't be saved this session. Quit and reopen Pasternak, then allow Keychain access.")
         }
         if canSave {
-            blobs.removeAll(except: Set(initial.flatMap(\.representations).compactMap(\.blobID)))
+            blobs.removeAll(except: Set(initial.items.flatMap(\.representations).compactMap(\.blobID)))
             saver = HistorySaver(persistence: persistence) { error in
                 log.error("Save failed: \(error, privacy: .public)")
             }
         }
 
-        store = HistoryStore(items: initial, blobs: blobs)
+        store = HistoryStore(items: initial.items, secretOverrides: initial.secretOverrides, blobs: blobs)
         store.prune()
+        if !initial.didRescan { store.rescanForSecrets() }
+        didRescan = true
         store.onChange = { [weak self] in self?.scheduleSave() }
 
         monitor = ClipboardMonitor(reader: SystemPasteboardReader(), apps: SystemFrontmostApp(), store: store)
@@ -65,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         saveTask?.cancel()
-        saver?.saveAndWait(store.items)
+        saver?.saveAndWait(historyFile)
     }
 
     // MARK: Saving
@@ -76,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             guard let self else { return }
-            self.saver?.save(self.store.items)
+            self.saver?.save(self.historyFile)
         }
     }
 

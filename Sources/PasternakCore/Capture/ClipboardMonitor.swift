@@ -24,9 +24,11 @@ public final class SystemPasteboardReader: PasteboardReading {
     public func snapshot() -> PasteboardSnapshot {
         let items = pasteboard.pasteboardItems ?? []
         let allTypes = Set(items.flatMap(\.types).map(\.rawValue))
-        // Secret or own content: report the types only, never read the data.
-        let markers = CaptureFilter.ignoredTypes.union([CaptureFilter.ownMarkerType])
-        if !allTypes.isDisjoint(with: markers) {
+        // Own writes and transient content are not stored: report the types only, never read the data.
+        let isOwn = allTypes.contains(CaptureFilter.ownMarkerType)
+        let isTransient = !allTypes.contains(CaptureFilter.concealedType)
+            && !allTypes.isDisjoint(with: CaptureFilter.transientTypes)
+        if isOwn || isTransient {
             return PasteboardSnapshot(items: [Dictionary(uniqueKeysWithValues: allTypes.map { ($0, Data()) })])
         }
         // Stop reading once the size limit is exceeded; the filter then rejects it as too large.
@@ -87,12 +89,11 @@ public final class ClipboardMonitor {
         lastChange = count
         guard !isPaused else { return }
         let source = apps.current()
-        // Never read data copied from a password manager.
-        if let id = source.bundleID, CaptureFilter.deniedBundleIDs.contains(id) { return }
         let snapshot = reader.snapshot()
         guard reader.changeCount == count else { return }  // changed while reading; next poll picks it up
-        guard filter.decide(snapshot, source: source) == .accept,
-              let item = Classifier.classify(snapshot, source: source, now: now()) else { return }
+        guard case .accept(let secret) = filter.decide(snapshot, source: source),
+              var item = Classifier.classify(snapshot, source: source, now: now()) else { return }
+        item.secretReason = secret
         store.add(item)
     }
 

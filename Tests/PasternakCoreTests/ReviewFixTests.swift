@@ -20,7 +20,7 @@ struct ReviewFixTests {
 
     @Test func keychainFailureKeepsHistoryFile() throws {
         let good = StaticKeyProvider(SymmetricKey(size: .bits256))
-        try EncryptedPersistence(directory: dir, keys: good).save([Fx.item("x")])
+        try EncryptedPersistence(directory: dir, keys: good).save(HistoryFile(items: [Fx.item("x")]))
         #expect(EncryptedPersistence(directory: dir, keys: FailingKeys()).load() == .keyUnavailable)
         #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("history.sealed").path))
     }
@@ -31,16 +31,6 @@ struct ReviewFixTests {
         _ = try cached.key()
         _ = try cached.key()
         #expect(inner.calls == 1)
-    }
-
-    @Test func deniedSourceIsNotRead() {
-        let reader = FakeReader()
-        let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
-        let monitor = ClipboardMonitor(reader: reader, apps: FakeApps(app: SourceApp(bundleID: "com.bitwarden.desktop", name: "Bitwarden")), store: store)
-        reader.copy(Fx.text("hunter2"))
-        monitor.poll()
-        #expect(reader.snapshotCalls == 0)
-        #expect(store.items.isEmpty)
     }
 
     @Test func pasteWithMissingBlobFails() async {

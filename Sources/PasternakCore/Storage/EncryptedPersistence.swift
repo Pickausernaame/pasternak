@@ -17,8 +17,23 @@ enum Sealing {
     }
 }
 
+/// Contents of `history.sealed`.
+public struct HistoryFile: Codable, Equatable, Sendable {
+    public var version = 2
+    public var items: [ClipItem]
+    public var secretOverrides: [String: Bool]
+    /// True once the v2 secret detector has been run over the whole history.
+    public var didRescan: Bool
+
+    public init(items: [ClipItem], secretOverrides: [String: Bool] = [:], didRescan: Bool = false) {
+        self.items = items
+        self.secretOverrides = secretOverrides
+        self.didRescan = didRescan
+    }
+}
+
 public enum LoadResult: Equatable, Sendable {
-    case loaded([ClipItem])
+    case loaded(HistoryFile)
     case empty
     case recoveredFromCorruption(movedTo: URL)
     /// The keychain key could not be obtained (e.g. access denied). The file is left untouched.
@@ -29,7 +44,7 @@ public enum LoadResult: Equatable, Sendable {
 public final class EncryptedPersistence: Sendable {
     private let directory: URL
     private let keys: KeyProvider
-    private var file: URL { directory.appendingPathComponent("history.sealed") }
+    private var fileURL: URL { directory.appendingPathComponent("history.sealed") }
 
     public init(directory: URL, keys: KeyProvider) {
         self.directory = directory
@@ -37,21 +52,22 @@ public final class EncryptedPersistence: Sendable {
     }
 
     public func load() -> LoadResult {
-        guard FileManager.default.fileExists(atPath: file.path) else { return .empty }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return .empty }
         guard (try? keys.key()) != nil else { return .keyUnavailable }
         do {
-            let json = try Sealing.open(try Data(contentsOf: file), with: keys)
-            return .loaded(try JSONDecoder().decode([ClipItem].self, from: json))
+            let json = try Sealing.open(try Data(contentsOf: fileURL), with: keys)
+            if let file = try? JSONDecoder().decode(HistoryFile.self, from: json) { return .loaded(file) }
+            return .loaded(HistoryFile(items: try JSONDecoder().decode([ClipItem].self, from: json)))  // v1 format
         } catch {
             let aside = directory.appendingPathComponent("history.corrupt-\(Int(Date().timeIntervalSince1970)).sealed")
-            try? FileManager.default.moveItem(at: file, to: aside)
+            try? FileManager.default.moveItem(at: fileURL, to: aside)
             return .recoveredFromCorruption(movedTo: aside)
         }
     }
 
-    public func save(_ items: [ClipItem]) throws {
-        let json = try JSONEncoder().encode(items)
-        try Sealing.writeAtomically(try Sealing.seal(json, with: keys), to: file)
+    public func save(_ file: HistoryFile) throws {
+        let json = try JSONEncoder().encode(file)
+        try Sealing.writeAtomically(try Sealing.seal(json, with: keys), to: fileURL)
     }
 }
 
@@ -66,16 +82,16 @@ public final class HistorySaver: @unchecked Sendable {
         self.onError = onError
     }
 
-    public func save(_ items: [ClipItem]) {
+    public func save(_ file: HistoryFile) {
         queue.async { [persistence, onError] in
-            do { try persistence.save(items) } catch { onError(error) }
+            do { try persistence.save(file) } catch { onError(error) }
         }
     }
 
-    /// Waits for pending saves, then writes `items` (used at quit).
-    public func saveAndWait(_ items: [ClipItem]) {
+    /// Waits for pending saves, then writes `file` (used at quit).
+    public func saveAndWait(_ file: HistoryFile) {
         queue.sync {
-            do { try persistence.save(items) } catch { onError(error) }
+            do { try persistence.save(file) } catch { onError(error) }
         }
     }
 }
