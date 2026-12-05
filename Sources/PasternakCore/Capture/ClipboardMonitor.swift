@@ -1,0 +1,84 @@
+import AppKit
+
+public protocol PasteboardReading: AnyObject {
+    var changeCount: Int { get }
+    func snapshot() -> PasteboardSnapshot
+}
+
+public final class SystemPasteboardReader: PasteboardReading {
+    private let pasteboard: NSPasteboard
+    public init(pasteboard: NSPasteboard = .general) { self.pasteboard = pasteboard }
+    public var changeCount: Int { pasteboard.changeCount }
+    public func snapshot() -> PasteboardSnapshot {
+        let items = (pasteboard.pasteboardItems ?? []).map { item in
+            var dict: [String: Data] = [:]
+            for type in item.types {
+                if let data = item.data(forType: type) { dict[type.rawValue] = data }
+            }
+            return dict
+        }
+        return PasteboardSnapshot(items: items)
+    }
+}
+
+public protocol FrontmostAppProviding {
+    func current() -> SourceApp
+}
+
+public struct SystemFrontmostApp: FrontmostAppProviding {
+    public init() {}
+    public func current() -> SourceApp {
+        let app = NSWorkspace.shared.frontmostApplication
+        return SourceApp(bundleID: app?.bundleIdentifier, name: app?.localizedName ?? "Unknown")
+    }
+}
+
+@MainActor
+public final class ClipboardMonitor {
+    public var isPaused = false
+
+    private let reader: PasteboardReading
+    private let apps: FrontmostAppProviding
+    private let store: HistoryStore
+    private let filter: CaptureFilter
+    private let now: () -> Date
+    private var lastChange: Int
+    private var timer: Timer?
+
+    public init(reader: PasteboardReading, apps: FrontmostAppProviding, store: HistoryStore,
+                filter: CaptureFilter = .init(), now: @escaping () -> Date = Date.init) {
+        self.reader = reader
+        self.apps = apps
+        self.store = store
+        self.filter = filter
+        self.now = now
+        lastChange = reader.changeCount  // what is already on the clipboard is not imported
+    }
+
+    public func poll() {
+        let count = reader.changeCount
+        guard count != lastChange else { return }
+        lastChange = count
+        guard !isPaused else { return }
+        let snapshot = reader.snapshot()
+        let source = apps.current()
+        guard filter.decide(snapshot, source: source) == .accept,
+              let item = Classifier.classify(snapshot, source: source, now: now()) else { return }
+        store.add(item)
+    }
+
+    public func start(interval: TimeInterval = 0.5) {
+        stop()
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.poll() }
+        }
+        timer.tolerance = interval / 5
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    public func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
