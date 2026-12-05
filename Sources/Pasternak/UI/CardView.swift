@@ -53,7 +53,7 @@ struct CardView: View {
         if item.isSecret {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: reveal ? "lock.open.fill" : "lock.fill").foregroundStyle(.secondary)
-                Text(reveal ? (item.plainText ?? "") : SecretDetector.mask(item.plainText ?? ""))
+                Text(reveal ? (item.plainText ?? "") : SecretDetector.mask(item.plainText ?? "", reason: item.secretReason))
                     .font(.system(size: 12, design: .monospaced))
                 if !reveal { Text("Hold ⌥ to show").font(.system(size: 11)).foregroundStyle(.tertiary) }
             }

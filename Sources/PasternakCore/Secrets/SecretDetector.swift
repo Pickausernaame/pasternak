@@ -40,18 +40,30 @@ public enum SecretDetector {
         return nil
     }
 
-    /// `sbx-*****ew`: keeps a short prefix up to the last `-`/`_` in the first 16 characters and the last 2 characters.
-    public static func mask(_ value: String) -> String {
+    /// `sbx-*****ew`. Only detected keys keep a prefix: a provider's prefix (up to the last `-`/`_`
+    /// in the first 16 characters) or, for other detections, a short leading tag like `sbx-`.
+    /// Passwords and manual secrets show only the last 2 characters; multi-line text only a PEM header.
+    public static func mask(_ value: String, reason: SecretReason? = nil) -> String {
         let stars = "*****"
         if let newline = value.firstIndex(where: \.isNewline) {
-            return String(value[..<newline]) + " " + stars
+            let first = value[..<newline]
+            return first.hasPrefix("-----BEGIN") ? first + " " + stars : stars
         }
         let chars = Array(value)
         guard chars.count >= 12 else { return stars }
-        let head = chars.prefix(16)
-        let prefix = head.lastIndex(where: { $0 == "-" || $0 == "_" }).map { String(chars[...$0]) } ?? ""
+        var prefix = ""
+        if case .detected(let rule) = reason {
+            if providerIDs.contains(rule) {
+                prefix = chars.prefix(16).lastIndex(where: { $0 == "-" || $0 == "_" }).map { String(chars[...$0]) } ?? ""
+            } else if let r = value.range(of: #"^[A-Za-z]{1,4}[-_]"#, options: .regularExpression) {
+                prefix = String(value[r])
+            }
+        }
         return prefix + stars + String(chars.suffix(2))
     }
+
+    private static let providerIDs = Set(SecretRules.providers.map(\.id))
+    private static let fileExtension = try! NSRegularExpression(pattern: #"\.[A-Za-z][A-Za-z0-9]{1,4}$"#)
 
     static func entropy(_ s: String) -> Double {
         guard !s.isEmpty else { return 0 }
@@ -83,6 +95,9 @@ public enum SecretDetector {
         let n = t.count
         guard (20...256).contains(n), matches(tokenCharset, t),
               !t.contains("://"), !t.hasPrefix("/"), !t.hasPrefix("~"), !t.hasPrefix("\\"),
+              !t.contains("/") || t.contains("+"),  // paths and branch names; base64 keeps `+`
+              t.filter({ "-_.".contains($0) }).count < 3,  // slugs like Name-v2.3.1-Release
+              !matches(fileExtension, t),
               !matches(uuid, t), !matches(hex, t) else { return false }
         let digits = t.filter(\.isNumber).count
         guard digits * 10 >= n, t.contains(where: \.isUppercase), t.contains(where: \.isLowercase) else { return false }

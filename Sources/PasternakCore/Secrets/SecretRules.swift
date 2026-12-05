@@ -39,5 +39,5 @@ enum SecretRules {
         SecretRule(id: "telegram-bot-token", pattern: #"\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}\b"#, minEntropy: 0),
     ]
 
-    static let generic = SecretRule(id: "generic-api-key", pattern: #"(?i)[A-Za-z0-9_.-]{0,50}?(?:access|auth|(?-i:[Aa]pi|API)|credential|creds|key|passw(?:or)?d|secret|token)(?:[ \tA-Za-z0-9_.-]{0,20})[\s'"]{0,3}(?:=|>|:{1,3}=|\|\||:|=>|\?=|,)[\x60'"\s=]{0,5}([A-Za-z0-9_.=-]{10,150}|[a-z0-9][a-z0-9+/]{11,}={0,3})(?:[\x60'"\s;]|\\[nr]|$)"#, minEntropy: 3.5)
+    static let generic = SecretRule(id: "generic-api-key", pattern: #"(?i)[A-Za-z0-9_.-]{0,50}?(?:access|auth(?!or)|(?-i:[Aa]pi|API)|credential|creds|key(?!board|word|note|chain|stroke)|passw(?:or)?d|secret|token)(?:[ \tA-Za-z0-9_.-]{0,20})[\s'"]{0,3}(?:=|>|:{1,3}=|\|\||:|=>|\?=)[\x60'"\s=]{0,5}([A-Za-z0-9_.=-]{10,150}|[a-z0-9][a-z0-9+/]{11,}={0,3})(?:[\x60'"\s;]|\\[nr]|$)"#, minEntropy: 3.5)
 }

@@ -170,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log.notice("Secret \(item.shortID, privacy: .public) requested by a script")
         guard Prefs.bool(Prefs.confirmSecretReveal) else { return true }
         let context = LAContext()
-        let reason = "allow a script to use the secret \(SecretDetector.mask(item.plainText ?? ""))"
+        let reason = "allow a script to use the secret \(SecretDetector.mask(item.plainText ?? "", reason: item.secretReason))"
         return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 

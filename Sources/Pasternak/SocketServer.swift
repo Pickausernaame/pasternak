@@ -38,6 +38,11 @@ final class SocketServer: @unchecked Sendable {
                 close(client)
                 continue
             }
+            var on: Int32 = 1
+            setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+            var timeout = timeval(tv_sec: 5, tv_usec: 0)  // a client that never sends a full line is dropped
+            setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+            setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
             Thread { [self] in serve(client) }.start()
         }
     }

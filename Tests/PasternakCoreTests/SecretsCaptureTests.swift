@@ -41,6 +41,16 @@ struct SecretsCaptureTests {
         #expect(store.search("aB3dE5").isEmpty)
     }
 
+    @Test func recopyWithoutMarkerStaysSecret() {
+        let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
+        var fromManager = Fx.item("hunter2")
+        fromManager.secretReason = .passwordManager
+        store.add(fromManager)
+        store.add(Fx.item("hunter2"))
+        #expect(store.items.count == 1)
+        #expect(store.items[0].secretReason == .passwordManager)
+    }
+
     @Test func manualOverrideWins() {
         let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
         store.add(Fx.item(key))

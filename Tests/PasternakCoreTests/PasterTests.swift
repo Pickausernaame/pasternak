@@ -32,6 +32,14 @@ struct PasterTests {
         #expect(types.isSuperset(of: ["public.rtf", "public.utf8-plain-text", "local.pasternak.own"]))
     }
 
+    @Test func secretIsWrittenConcealed() throws {
+        let paster = Paster(pasteboard: pb, store: store, ax: FakeAX(trusted: true), keys: FakeKeys())
+        var item = richItem()
+        item.secretReason = .manual
+        try paster.write(item, plainText: true)
+        #expect(pb.types?.map(\.rawValue).contains(CaptureFilter.concealedType) == true)
+    }
+
     @Test func pasteWithoutAccessibilityCopiesOnly() async {
         let keys = FakeKeys()
         let paster = Paster(pasteboard: pb, store: store, ax: FakeAX(trusted: false), keys: keys)

@@ -35,12 +35,17 @@ public final class HistoryStore {
             item.representations[i].blobID = id
         }
         item.secretReason = resolvedSecret(for: item)
-        item = item.withSearchText()
         if let dup = items.firstIndex(where: { $0.contentHash == item.contentHash }) {
             let old = items.remove(at: dup)
             item.id = old.id  // stable id: `pasternak get <id>` in scripts keeps working
+            // A password re-copied from a text field has no marker any more; it is still a secret
+            // unless the user unmarked it (an override would have been applied above).
+            if item.secretReason == nil, secretOverrides[item.contentHash] == nil {
+                item.secretReason = old.secretReason
+            }
             discard(old)
         }
+        item = item.withSearchText()
         items.insert(item, at: 0)
         enforceLimits()
         onChange?()

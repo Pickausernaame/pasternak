@@ -65,6 +65,9 @@ public final class Paster {
         }
         let items = byIndex.keys.sorted().compactMap { byIndex[$0] }
         items.first?.setData(Data(), forType: NSPasteboard.PasteboardType(CaptureFilter.ownMarkerType))
+        if item.isSecret {  // so other clipboard tools and Universal Clipboard treat it as a password
+            items.first?.setData(Data(), forType: NSPasteboard.PasteboardType(CaptureFilter.concealedType))
+        }
         pasteboard.clearContents()
         pasteboard.writeObjects(items)
     }

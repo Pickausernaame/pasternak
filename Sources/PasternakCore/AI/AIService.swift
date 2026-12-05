@@ -62,7 +62,7 @@ public final class AIService {
     func summary(_ item: ClipItem) -> ItemSummary {
         let preview: String
         if item.isSecret {
-            preview = SecretDetector.mask(value(of: item) ?? "")
+            preview = SecretDetector.mask(value(of: item) ?? "", reason: item.secretReason)
         } else {
             switch item.kind {
             case .text: preview = String((item.plainText ?? "").prefix(200))

@@ -22,6 +22,11 @@ private let negatives: [String] = [
     "d41d8cd98f00b204e9800998ecf8427e",
     "NSPasteboardTypeFileURLPromiseIdentifier",
     "Intel N100",
+    "MyDocument_2024-03-15_Final.pdf",
+    "feature/ABC-123-add-OAuth2-login",
+    "ProjectName-v2.3.1-Release-Build42",
+    "author: John_Smith_1985",
+    "keyboard, Logitech-MX-Keys-2023",
 ]
 
 struct SecretDetectorTests {
@@ -36,11 +41,20 @@ struct SecretDetectorTests {
     }
 
     @Test func mask() {
-        #expect(SecretDetector.mask("sbx-9f8a7b6c5d4e3few") == "sbx-*****ew")
-        #expect(SecretDetector.mask("ghp_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zF2") == "ghp_*****F2")
-        #expect(SecretDetector.mask(anthropicKey) == "sk-ant-api03-*****AA")
-        #expect(SecretDetector.mask("Zx81kQp2Lm4Nv7Rt9Wb3Yc") == "*****Yc")
-        #expect(SecretDetector.mask("hunter2") == "*****")
-        #expect(SecretDetector.mask(pem) == "-----BEGIN OPENSSH PRIVATE KEY----- *****")
+        let entropy = SecretReason.detected("high-entropy")
+        #expect(SecretDetector.mask("sbx-9f8a7b6c5d4e3few", reason: entropy) == "sbx-*****ew")
+        #expect(SecretDetector.mask("ghp_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zF2", reason: .detected("github-pat")) == "ghp_*****F2")
+        #expect(SecretDetector.mask(anthropicKey, reason: .detected("anthropic-api-key")) == "sk-ant-api03-*****AA")
+        #expect(SecretDetector.mask("Zx81kQp2Lm4Nv7Rt9Wb3Yc", reason: entropy) == "*****Yc")
+        #expect(SecretDetector.mask("hunter2", reason: .manual) == "*****")
+        #expect(SecretDetector.mask(pem, reason: .detected("private-key")) == "-----BEGIN OPENSSH PRIVATE KEY----- *****")
+    }
+
+    @Test func maskNeverShowsMostOfAPassword() {
+        // Passwords and unknown formats keep no prefix; multi-line text shows nothing but a PEM header.
+        #expect(SecretDetector.mask("abcdEf-ghij2k-lmnopq", reason: .concealedMarker) == "*****pq")
+        #expect(SecretDetector.mask("pw_secret_hunter2x", reason: .manual) == "*****2x")
+        #expect(SecretDetector.mask("abcdEf-ghij2k-lmnopq", reason: .detected("high-entropy")) == "*****pq")
+        #expect(SecretDetector.mask("API_KEY=sk_live_abc123XYZ\nREGION=eu", reason: .detected("generic-api-key")) == "*****")
     }
 }
