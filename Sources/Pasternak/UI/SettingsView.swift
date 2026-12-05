@@ -2,6 +2,19 @@ import AppKit
 import SwiftUI
 
 struct SettingsView: View {
+    enum Pane: String, CaseIterable {
+        case general = "General", history = "History", secrets = "Secrets", ai = "AI"
+        var symbol: String {
+            switch self {
+            case .general: "gearshape"
+            case .history: "clock.arrow.circlepath"
+            case .secrets: "lock"
+            case .ai: "sparkles"
+            }
+        }
+    }
+
+    let pane: Pane
     @AppStorage(Prefs.soundOnCopy) private var soundOnCopy = false
     @AppStorage(Prefs.copySound) private var copySound = "Tink"
     @AppStorage(Prefs.soundOnPaste) private var soundOnPaste = false
@@ -18,20 +31,43 @@ struct SettingsView: View {
     let setLaunchAtLogin: (Bool) -> Bool
     private let sounds = Prefs.systemSounds
 
-    init(launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
+    init(pane: Pane, launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
+        self.pane = pane
         _launchAtLogin = State(initialValue: launchAtLogin)
         self.setLaunchAtLogin = setLaunchAtLogin
     }
 
     var body: some View {
         Form {
-            Section("General") {
+            switch pane {
+            case .general: general
+            case .history: history
+            case .secrets: secrets
+            case .ai: ai
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var general: some View {
+            Section {
                 Toggle("Launch at Login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         if !setLaunchAtLogin(on) { launchAtLogin = !on }
                     }
             }
-            Section("History") {
+            Section("Sounds") {
+                soundRow("Play sound on copy", isOn: $soundOnCopy, sound: $copySound)
+                soundRow("Play sound on paste", isOn: $soundOnPaste, sound: $pasteSound)
+                Text("Paste sound plays when Pasternak pastes (Return, ⌘1–9, double-click).")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+    }
+
+    @ViewBuilder private var history: some View {
+            Section("Limits") {
                 Picker("Keep up to", selection: $maxItems) {
                     ForEach([200, 500, 1000, 2000, 5000, 10000], id: \.self) { Text("\($0) items").tag($0) }
                     Text("Unlimited").tag(0)
@@ -67,18 +103,18 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.borderless)
             }
-            Section("Sounds") {
-                soundRow("Play sound on copy", isOn: $soundOnCopy, sound: $copySound)
-                soundRow("Play sound on paste", isOn: $soundOnPaste, sound: $pasteSound)
-                Text("Paste sound plays when Pasternak pastes (Return, ⌘1–9, double-click).")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Secrets") {
+    }
+
+    @ViewBuilder private var secrets: some View {
+            Section {
                 Toggle("Ask with Touch ID before scripts read a secret", isOn: $confirmReveal)
                 Text("Applies to `pasternak get`. AI clients only ever see masked secrets, like sk-*****Xy.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("AI (MCP)") {
+    }
+
+    @ViewBuilder private var ai: some View {
+            Section("MCP server") {
                 HStack {
                     Label(cliInstalled ? "Command line tool installed" : "Command line tool not installed",
                           systemImage: cliInstalled ? "checkmark.circle.fill" : "circle")
@@ -92,10 +128,6 @@ struct SettingsView: View {
                 copyRow("Claude Code", CLIInstaller.claudeCommand)
                 copyRow("Other clients (mcpServers JSON)", CLIInstaller.jsonConfig)
             }
-        }
-        .formStyle(.grouped)
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func soundRow(_ title: String, isOn: Binding<Bool>, sound: Binding<String>) -> some View {
@@ -170,10 +202,22 @@ final class SettingsWindowController {
 
     func show() {
         if window == nil {
-            let view = SettingsView(launchAtLogin: launchAtLogin(), setLaunchAtLogin: setLaunchAtLogin)
-            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+            // Native preferences layout: one toolbar tab per pane; the window resizes to each pane.
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            for pane in SettingsView.Pane.allCases {
+                let view = SettingsView(pane: pane, launchAtLogin: launchAtLogin(), setLaunchAtLogin: setLaunchAtLogin)
+                let host = NSHostingController(rootView: view)
+                host.sizingOptions = .preferredContentSize
+                let item = NSTabViewItem(viewController: host)
+                item.label = pane.rawValue
+                item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.rawValue)
+                tabs.addTabViewItem(item)
+            }
+            let w = NSWindow(contentViewController: tabs)
             w.title = "Pasternak Settings"
             w.styleMask = [.titled, .closable]
+            w.toolbarStyle = .preference
             w.isReleasedWhenClosed = false
             w.center()
             window = w
