@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import LocalAuthentication
 import OSLog
 import PasternakCore
 import ServiceManagement
@@ -16,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: HotKey?
     private var statusItem: NSStatusItem!
     private var saveTask: Task<Void, Never>?
+    private var socketServer: SocketServer?
+    private var settings: SettingsWindowController!
     private var didRescan = false
 
     private var historyFile: HistoryFile {
@@ -24,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         log.notice("Launch: start")
+        Prefs.register()
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Pasternak", isDirectory: true)
         let keys = CachedKeyProvider(KeychainKeyProvider())
@@ -59,9 +63,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.onChange = { [weak self] in self?.scheduleSave() }
 
         monitor = ClipboardMonitor(reader: SystemPasteboardReader(), apps: SystemFrontmostApp(), store: store)
+        monitor.onCapture = { _ in Prefs.playIfEnabled(toggle: Prefs.soundOnCopy, sound: Prefs.copySound) }
         monitor.start()
 
         paster = Paster(store: store)
+        settings = SettingsWindowController(
+            launchAtLogin: { SMAppService.mainApp.status == .enabled },
+            setLaunchAtLogin: { [weak self] on in self?.setLaunchAtLogin(on) ?? false })
+        let ai = AIService(store: store, writeToPasteboard: { text in
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            let item = NSPasteboardItem()
+            item.setString(text, forType: .string)
+            item.setData(Data(), forType: NSPasteboard.PasteboardType(CaptureFilter.ownMarkerType))
+            pb.writeObjects([item])
+        }, authorizeReveal: { item in await Self.authorizeReveal(item) })
+        socketServer = SocketServer(service: ai)
+        socketServer?.start()
         panel = PanelController(store: store, paster: paster, menu: makeMenuActions())
         hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in self?.panel.toggle() }
 
@@ -94,13 +112,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isPaused: { [weak self] in self?.monitor.isPaused ?? false },
             togglePause: { [weak self] in self?.togglePause() },
             clearHistory: { [weak self] in self?.confirmClear() },
+            openSettings: { [weak self] in self?.panel.hide(); self?.settings.show() },
             quit: { NSApp.terminate(nil) }
         )
     }
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "Pasternak")
+        statusItem.button?.image = Self.menuBarIcon()
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -121,12 +140,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var launchAtLogin: Bool { SMAppService.mainApp.status == .enabled }
 
-    private func toggleLaunchAtLogin() {
+    private func toggleLaunchAtLogin() { _ = setLaunchAtLogin(!launchAtLogin) }
+
+    @discardableResult
+    private func setLaunchAtLogin(_ on: Bool) -> Bool {
         do {
-            if launchAtLogin { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            return true
         } catch {
             alert("Couldn't change Launch at Login: \(error.localizedDescription)")
+            return false
         }
+    }
+
+    /// Template glyph from the bundle; falls back to an SF Symbol when run outside the .app.
+    private static func menuBarIcon() -> NSImage? {
+        if let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "svg"),
+           let image = NSImage(contentsOf: url) {
+            image.size = NSSize(width: 18, height: 18)
+            image.isTemplate = true
+            image.accessibilityDescription = "Pasternak"
+            return image
+        }
+        return NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "Pasternak")
+    }
+
+    /// Called for `pasternak get` on a secret. Asks Touch ID only if enabled in Settings.
+    private static func authorizeReveal(_ item: ClipItem) async -> Bool {
+        log.notice("Secret \(item.shortID, privacy: .public) requested by a script")
+        guard Prefs.bool(Prefs.confirmSecretReveal) else { return true }
+        let context = LAContext()
+        let reason = "allow a script to use the secret \(SecretDetector.mask(item.plainText ?? ""))"
+        return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 
     // MARK: Permissions
@@ -156,9 +201,10 @@ extension AppDelegate: NSMenuDelegate {
         pause.state = monitor.isPaused ? .on : .off
         let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")
         login.state = launchAtLogin ? .on : .off
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(settingsClicked), keyEquivalent: ",")
         for item in [open, .separator(), pause,
                      NSMenuItem(title: "Clear History…", action: #selector(clearClicked), keyEquivalent: ""),
-                     login, .separator(),
+                     login, settingsItem, .separator(),
                      NSMenuItem(title: "Quit Pasternak", action: #selector(quitClicked), keyEquivalent: "q")] {
             item.target = self
             menu.addItem(item)
@@ -170,4 +216,5 @@ extension AppDelegate: NSMenuDelegate {
     @objc private func clearClicked() { confirmClear() }
     @objc private func loginClicked() { toggleLaunchAtLogin() }
     @objc private func quitClicked() { NSApp.terminate(nil) }
+    @objc private func settingsClicked() { settings.show() }
 }

@@ -6,6 +6,7 @@ struct MenuActions {
     var isPaused: () -> Bool
     var togglePause: () -> Void
     var clearHistory: () -> Void
+    var openSettings: () -> Void
     var quit: () -> Void
 }
 
@@ -26,6 +27,7 @@ final class PanelController {
     private let model: PanelViewModel
     private let panel: KeyablePanel
     private var keyMonitor: Any?
+    private var flagsMonitor: Any?
 
     init(store: HistoryStore, paster: Paster, menu: MenuActions) {
         self.store = store
@@ -70,12 +72,18 @@ final class PanelController {
     func hide() {
         if panel.isVisible { log.notice("Panel hidden") }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
         keyMonitor = nil
+        flagsMonitor = nil
         panel.orderOut(nil)
     }
 
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            self?.model.isRevealing = event.modifierFlags.contains(.option)
+            return event
+        }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self.panel else { return event }
             let flags = event.modifierFlags
@@ -100,14 +108,18 @@ final class PanelController {
         case .delete(let id):
             store.delete(id: id)
             model.select(model.selectedIndex)
+        case .toggleSecret(let id):
+            if let item = store.items.first(where: { $0.id == id }) { store.setSecret(id: id, !item.isSecret) }
         case .paste(let item, let plain):
             if item.missingFiles { NSSound.beep(); return }
             hide()
             Task {
                 switch await paster.paste(item, plainText: plain) {
-                case .copiedOnly: showAccessibilityHintOnce()
+                case .copiedOnly:
+                    Prefs.playIfEnabled(toggle: Prefs.soundOnPaste, sound: Prefs.pasteSound)
+                    showAccessibilityHintOnce()
                 case .failed, .fileMissing: NSSound.beep()
-                case .pasted: break
+                case .pasted: Prefs.playIfEnabled(toggle: Prefs.soundOnPaste, sound: Prefs.pasteSound)
                 }
             }
         }

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 public enum PanelAction: Equatable, Sendable {
-    case none, close, paste(ClipItem, plain: Bool), delete(UUID)
+    case none, close, paste(ClipItem, plain: Bool), delete(UUID), toggleSecret(UUID)
 }
 
 @Observable
@@ -12,6 +12,8 @@ public final class PanelViewModel {
         didSet { if query != oldValue { selectedIndex = 0 } }
     }
     public private(set) var selectedIndex = 0
+    /// True while ⌥ is held: the selected secret card shows its value.
+    public var isRevealing = false
 
     @ObservationIgnored private let store: HistoryStore
 
@@ -32,6 +34,7 @@ public final class PanelViewModel {
     public func reset() {
         query = ""
         selectedIndex = 0
+        isRevealing = false
     }
 
     public func handle(_ command: PanelCommand) -> PanelAction {
@@ -47,6 +50,8 @@ public final class PanelViewModel {
             if items.indices.contains(n) { return .paste(items[n], plain: false) }
         case .deleteSelected:
             if let item = selectedItem { return .delete(item.id) }
+        case .toggleSecret:
+            if let item = selectedItem { return .toggleSecret(item.id) }
         case .escape:
             if query.isEmpty { return .close }
             query = ""

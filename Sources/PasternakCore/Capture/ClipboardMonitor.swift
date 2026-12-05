@@ -64,6 +64,8 @@ public struct SystemFrontmostApp: FrontmostAppProviding {
 @MainActor
 public final class ClipboardMonitor {
     public var isPaused = false
+    /// Called after a new copy is stored (used for the copy sound).
+    public var onCapture: ((ClipItem) -> Void)?
 
     private let reader: PasteboardReading
     private let apps: FrontmostAppProviding
@@ -95,6 +97,7 @@ public final class ClipboardMonitor {
               var item = Classifier.classify(snapshot, source: source, now: now()) else { return }
         item.secretReason = secret
         store.add(item)
+        onCapture?(item)
     }
 
     public func start(interval: TimeInterval = 0.5) {

@@ -13,11 +13,14 @@ APP=build/Pasternak.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Pasternak"
+cp "$(dirname "$BIN")/pasternak-cli" "$APP/Contents/MacOS/pasternak-cli"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns Resources/MenuBarIcon.svg "$APP/Contents/Resources/"
 
 IDENTITY="${PASTERNAK_SIGN_IDENTITY:--}"
 if [ "$IDENTITY" = "-" ]; then
     echo "warning: ad-hoc signing; macOS will re-ask for Keychain and Accessibility access after every rebuild." >&2
 fi
+codesign --force --options runtime -s "$IDENTITY" "$APP/Contents/MacOS/pasternak-cli"
 codesign --force --options runtime -s "$IDENTITY" "$APP"
 echo "Built $APP"

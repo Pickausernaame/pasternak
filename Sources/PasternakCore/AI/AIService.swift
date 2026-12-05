@@ -3,7 +3,7 @@ import Foundation
 /// Answers CLI/MCP requests against the history. Secret values leave only through `.reveal`.
 @MainActor
 public final class AIService {
-    public static let maxAddBytes = 1024 * 1024
+    public nonisolated static let maxAddBytes = 1024 * 1024
     static let aiSource = SourceApp(bundleID: nil, name: "AI")
 
     private let store: HistoryStore

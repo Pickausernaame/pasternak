@@ -6,6 +6,7 @@ struct CardView: View {
     let item: ClipItem
     let index: Int
     let isSelected: Bool
+    var reveal = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -49,6 +50,20 @@ struct CardView: View {
 
     @ViewBuilder
     private var content: some View {
+        if item.isSecret {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: reveal ? "lock.open.fill" : "lock.fill").foregroundStyle(.secondary)
+                Text(reveal ? (item.plainText ?? "") : SecretDetector.mask(item.plainText ?? ""))
+                    .font(.system(size: 12, design: .monospaced))
+                if !reveal { Text("Hold ⌥ to show").font(.system(size: 11)).foregroundStyle(.tertiary) }
+            }
+        } else {
+            plainContent
+        }
+    }
+
+    @ViewBuilder
+    private var plainContent: some View {
         switch item.kind {
         case .text:
             let text = item.plainText ?? ""
@@ -88,7 +103,11 @@ struct CardView: View {
     }
 
     private var footerLabel: String {
-        switch item.kind {
+        if let reason = item.secretReason {
+            return "Secret · " + (reason == .manual || reason == .concealedMarker || reason == .passwordManager
+                                  ? item.source.name : reason.label)
+        }
+        return switch item.kind {
         case .text: "\(item.plainText?.count ?? 0) characters"
         case .link: "Link"
         case .files: item.fileURLs.count == 1 ? "File" : "\(item.fileURLs.count) files"

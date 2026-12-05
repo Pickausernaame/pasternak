@@ -14,6 +14,7 @@ struct PanelViewModelTests {
         #expect(PanelKeymap.command(for: key(18, "1", cmd: true)) == .pasteIndex(0))
         #expect(PanelKeymap.command(for: key(51, cmd: true)) == .deleteSelected)
         #expect(PanelKeymap.command(for: key(0, "a")) == .typeText("a"))
+        #expect(PanelKeymap.command(for: key(1, "s", cmd: true)) == .toggleSecret)
     }
 
     @Test func typingFiltersResetsSelectionAndEscapeClearsThenCloses() {

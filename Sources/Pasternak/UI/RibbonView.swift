@@ -48,6 +48,7 @@ struct RibbonView: View {
             Menu {
                 Button(menu.isPaused() ? "Resume Capturing" : "Pause Capturing", action: menu.togglePause)
                 Button("Clear History…", action: menu.clearHistory)
+                Button("Settings…", action: menu.openSettings)
                 Divider()
                 Button("Quit Pasternak", action: menu.quit)
             } label: {
@@ -66,7 +67,8 @@ struct RibbonView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 10) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        CardView(item: item, index: index, isSelected: index == model.selectedIndex)
+                        CardView(item: item, index: index, isSelected: index == model.selectedIndex,
+                                 reveal: index == model.selectedIndex && model.isRevealing)
                             .id(item.id)
                             .onTapGesture(count: 2) { onPaste(item, false) }
                             .onTapGesture { model.select(index) }
