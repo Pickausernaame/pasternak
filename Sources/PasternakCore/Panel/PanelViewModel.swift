@@ -1,0 +1,60 @@
+import Foundation
+import Observation
+
+public enum PanelAction: Equatable, Sendable {
+    case none, close, paste(ClipItem, plain: Bool), delete(UUID)
+}
+
+@Observable
+@MainActor
+public final class PanelViewModel {
+    public var query = "" {
+        didSet { if query != oldValue { selectedIndex = 0 } }
+    }
+    public private(set) var selectedIndex = 0
+
+    @ObservationIgnored private let store: HistoryStore
+
+    public init(store: HistoryStore) { self.store = store }
+
+    public var visibleItems: [ClipItem] { store.search(query) }
+
+    public var selectedItem: ClipItem? {
+        let items = visibleItems
+        return items.indices.contains(selectedIndex) ? items[selectedIndex] : nil
+    }
+
+    public func select(_ index: Int) {
+        selectedIndex = max(0, min(index, visibleItems.count - 1))
+    }
+
+    /// Resets transient state each time the panel opens.
+    public func reset() {
+        query = ""
+        selectedIndex = 0
+    }
+
+    public func handle(_ command: PanelCommand) -> PanelAction {
+        switch command {
+        case .moveLeft:
+            select(selectedIndex - 1)
+        case .moveRight:
+            select(selectedIndex + 1)
+        case .paste(let plain):
+            if let item = selectedItem { return .paste(item, plain: plain) }
+        case .pasteIndex(let n):
+            let items = visibleItems
+            if items.indices.contains(n) { return .paste(items[n], plain: false) }
+        case .deleteSelected:
+            if let item = selectedItem { return .delete(item.id) }
+        case .escape:
+            if query.isEmpty { return .close }
+            query = ""
+        case .typeText(let text):
+            query += text
+        case .backspace:
+            if !query.isEmpty { query.removeLast() }
+        }
+        return .none
+    }
+}
