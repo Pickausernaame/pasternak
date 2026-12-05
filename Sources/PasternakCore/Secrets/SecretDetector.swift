@@ -45,14 +45,25 @@ public enum SecretDetector {
     /// Passwords and manual secrets show only the last 2 characters; multi-line text only a PEM header.
     public static func mask(_ value: String, reason: SecretReason? = nil) -> String {
         let stars = "*****"
+        let detected: String? = if case .detected(let rule) = reason { rule } else { nil }
         if let newline = value.firstIndex(where: \.isNewline) {
             let first = value[..<newline]
-            return first.hasPrefix("-----BEGIN") ? first + " " + stars : stars
+            if first.hasPrefix("-----BEGIN") { return first + " " + stars }
+            // A `.env` block: every variable name, no values.
+            let lines = value.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+            let names = lines.compactMap { assignment(String($0))?.name }
+            return detected != nil && !names.isEmpty && names.count == lines.count
+                ? names.map { $0 + stars }.joined(separator: "\n") : stars
+        }
+        // `NAME=value`: the name is not secret, only the value is masked.
+        if detected != nil, let a = assignment(value) {
+            return a.name + (a.value.count >= 12 ? stars + String(a.value.suffix(2)) : stars)
         }
         let chars = Array(value)
         guard chars.count >= 12 else { return stars }
         var prefix = ""
-        if case .detected(let rule) = reason {
+        if let rule = detected {
             if providerIDs.contains(rule) {
                 prefix = chars.prefix(16).lastIndex(where: { $0 == "-" || $0 == "_" }).map { String(chars[...$0]) } ?? ""
             } else if let r = value.range(of: #"^[A-Za-z]{1,4}[-_]"#, options: .regularExpression) {
@@ -60,6 +71,16 @@ public enum SecretDetector {
             }
         }
         return prefix + stars + String(chars.suffix(2))
+    }
+
+    private static let assignmentPattern = try! NSRegularExpression(
+        pattern: #"^\s*((?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*(?::=|=|:)\s*)(\S.*)$"#)
+
+    /// Splits `NAME=value` / `NAME: value` / `export NAME=value` into the visible name part and the value.
+    private static func assignment(_ line: String) -> (name: String, value: String)? {
+        guard let m = assignmentPattern.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+              let n = Range(m.range(at: 1), in: line), let v = Range(m.range(at: 2), in: line) else { return nil }
+        return (String(line[n]), String(line[v]))
     }
 
     private static let providerIDs = Set(SecretRules.providers.map(\.id))

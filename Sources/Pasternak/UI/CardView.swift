@@ -55,6 +55,7 @@ struct CardView: View {
                 Image(systemName: reveal ? "lock.open.fill" : "lock.fill").foregroundStyle(.secondary)
                 Text(reveal ? (item.plainText ?? "") : SecretDetector.mask(item.plainText ?? "", reason: item.secretReason))
                     .font(.system(size: 12, design: .monospaced))
+                    .lineLimit(5)
                 if !reveal { Text("Hold ⌥ to show").font(.system(size: 11)).foregroundStyle(.tertiary) }
             }
         } else {

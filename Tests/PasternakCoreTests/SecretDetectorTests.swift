@@ -55,6 +55,15 @@ struct SecretDetectorTests {
         #expect(SecretDetector.mask("abcdEf-ghij2k-lmnopq", reason: .concealedMarker) == "*****pq")
         #expect(SecretDetector.mask("pw_secret_hunter2x", reason: .manual) == "*****2x")
         #expect(SecretDetector.mask("abcdEf-ghij2k-lmnopq", reason: .detected("high-entropy")) == "*****pq")
-        #expect(SecretDetector.mask("API_KEY=sk_live_abc123XYZ\nREGION=eu", reason: .detected("generic-api-key")) == "*****")
+        #expect(SecretDetector.mask("Admin:Xyz12345678", reason: .concealedMarker) == "*****78")
+        #expect(SecretDetector.mask("some text\nsk_live_abc123XYZ", reason: .detected("high-entropy")) == "*****")
+    }
+
+    @Test func maskShowsVariableNames() {
+        let generic = SecretReason.detected("generic-api-key")
+        #expect(SecretDetector.mask("OPENAI_API_KEY=Zx81kQp2Lm4Nv7Rt9Wb3Yc6", reason: generic) == "OPENAI_API_KEY=*****c6")
+        #expect(SecretDetector.mask("REDIS_PASSWORD: Tb7Xq2Mv9Kr4Wz6Lp1Nc8Hd", reason: generic) == "REDIS_PASSWORD: *****Hd")
+        #expect(SecretDetector.mask("API_KEY=sk_live_abc123XYZ\n\n# db\nexport DB_PASSWORD=Vf6Jt1Rq8Mz3", reason: generic)
+                == "API_KEY=*****\nexport DB_PASSWORD=*****")
     }
 }
