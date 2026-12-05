@@ -211,52 +211,63 @@ private final class OverlayView: NSView {
         let local = CGPoint(x: overlay.cursor.x - display.frame.minX, y: overlay.cursor.y - display.frame.minY)
         guard bounds.contains(local) else { return }
         if overlay.mode == .area {
-            drawSizeLabel(near: local, display: display)
-            drawMagnifier(at: local, display: display, image: image, ctx: ctx)
+            let text = overlay.selection.map { "\(Int($0.width * display.scale)) × \(Int($0.height * display.scale))" }
+                ?? "Drag to capture · Space: window · Esc: cancel"
+            let mag = magnifierBox(at: local)
+            drawMagnifier(in: mag, display: display, image: image, ctx: ctx)
+            drawHint(text, attachedTo: mag, above: mag.minY > local.y)  // keep the hint away from the cursor
         } else {
-            drawHint("Click a window · Space: area · Esc: cancel", near: local)
+            let anchor = CGRect(x: local.x + 16, y: local.y - 16, width: 0, height: 0)
+            drawHint("Click a window · Space: area · Esc: cancel", attachedTo: anchor)
         }
     }
 
-    private func drawSizeLabel(near p: CGPoint, display: DisplayInfo) {
-        let text: String
-        if let s = overlay.selection {
-            text = "\(Int(s.width * display.scale)) × \(Int(s.height * display.scale))"
-        } else {
-            text = "Drag to capture · Space: window · Esc: cancel"
-        }
-        drawHint(text, near: p)
+    private let hintAttrs: [NSAttributedString.Key: Any] = [
+        .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white,
+    ]
+
+    /// The magnifier sits down-right of the cursor and flips to whichever side has room.
+    private func magnifierBox(at p: CGPoint) -> CGRect {
+        let side: CGFloat = 120, gap: CGFloat = 20, hintRoom: CGFloat = 28
+        var box = CGRect(x: p.x + gap, y: p.y - gap - side, width: side, height: side)
+        if box.maxX > bounds.maxX { box.origin.x = p.x - gap - side }
+        if box.minY - hintRoom < bounds.minY { box.origin.y = p.y + gap }  // no room below: go above the cursor
+        box.origin.y = min(max(box.minY, bounds.minY + 4), bounds.maxY - side - 4)
+        return box
     }
 
-    private func drawHint(_ text: String, near p: CGPoint) {
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white,
-        ]
-        let size = (text as NSString).size(withAttributes: attrs)
-        var box = CGRect(x: p.x + 16, y: p.y - 34, width: size.width + 12, height: size.height + 6)
-        if box.maxX > bounds.maxX { box.origin.x = p.x - 16 - box.width }
-        if box.minY < bounds.minY { box.origin.y = p.y + 16 }
+    /// The hint is glued under `anchor` (above it if there's no room), so it never overlaps the magnifier.
+    private func drawHint(_ text: String, attachedTo anchor: CGRect, above: Bool = false) {
+        let size = (text as NSString).size(withAttributes: hintAttrs)
+        let below = anchor.minY - size.height - 12, over = anchor.maxY + 6
+        var box = CGRect(x: anchor.minX, y: above ? over : below, width: size.width + 12, height: size.height + 6)
+        if box.minY < bounds.minY + 4 { box.origin.y = over }
+        if box.maxY > bounds.maxY - 4 { box.origin.y = below }
+        box.origin.x = min(max(box.minX, bounds.minX + 4), bounds.maxX - box.width - 4)
         NSColor.black.withAlphaComponent(0.75).setFill()
         NSBezierPath(roundedRect: box, xRadius: 5, yRadius: 5).fill()
-        (text as NSString).draw(at: CGPoint(x: box.minX + 6, y: box.minY + 3), withAttributes: attrs)
+        (text as NSString).draw(at: CGPoint(x: box.minX + 6, y: box.minY + 3), withAttributes: hintAttrs)
     }
 
-    private func drawMagnifier(at p: CGPoint, display: DisplayInfo, image: CGImage, ctx: CGContext) {
+    private func drawMagnifier(in box: CGRect, display: DisplayInfo, image: CGImage, ctx: CGContext) {
         let radius: CGFloat = 7  // points around the cursor
         let sample = CGRect(x: overlay.cursor.x - radius, y: overlay.cursor.y - radius,
                             width: radius * 2 + 1, height: radius * 2 + 1)
+        // Near a screen edge only part of the sample exists: draw it at its true place, the rest stays dark.
+        let visible = sample.intersection(display.frame)
+        let zoom = box.width / sample.width
+        let dest = CGRect(x: box.minX + (visible.minX - sample.minX) * zoom,
+                          y: box.minY + (visible.minY - sample.minY) * zoom,
+                          width: visible.width * zoom, height: visible.height * zoom)
         let px = ScreenGeometry.pixelRect(of: sample, on: display.frame, scale: display.scale)
-        guard let crop = image.cropping(to: px) else { return }
-        let side: CGFloat = 120
-        var box = CGRect(x: p.x + 20, y: p.y + 20, width: side, height: side)
-        if box.maxX > bounds.maxX { box.origin.x = p.x - 20 - side }
-        if box.maxY > bounds.maxY { box.origin.y = p.y - 20 - side }
         ctx.saveGState()
         let clip = CGPath(roundedRect: box, cornerWidth: 12, cornerHeight: 12, transform: nil)
         ctx.addPath(clip)
         ctx.clip()
+        ctx.setFillColor(NSColor.black.cgColor)
+        ctx.fill(box)
         ctx.interpolationQuality = .none
-        ctx.draw(crop, in: box)
+        if !visible.isNull, let crop = image.cropping(to: px) { ctx.draw(crop, in: dest) }
         ctx.setStrokeColor(NSColor.controlAccentColor.withAlphaComponent(0.9).cgColor)
         ctx.setLineWidth(1)
         ctx.move(to: CGPoint(x: box.midX, y: box.minY)); ctx.addLine(to: CGPoint(x: box.midX, y: box.maxY))
