@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var saveTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        log.notice("Launch: start")
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Pasternak", isDirectory: true)
         let keys = CachedKeyProvider(KeychainKeyProvider())
@@ -26,7 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         var initial: [ClipItem] = []
         var canSave = true
-        switch persistence.load() {
+        log.notice("Launch: loading history")
+        let loaded = persistence.load()
+        log.notice("Launch: load result \(String(describing: loaded).prefix(40), privacy: .public)")
+        switch loaded {
         case .loaded(let items): initial = items
         case .empty: break
         case .recoveredFromCorruption(let movedTo):
@@ -52,8 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         paster = Paster(store: store)
         panel = PanelController(store: store, paster: paster, menu: makeMenuActions())
-        hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: controlKey | shiftKey) { [weak self] in self?.panel.toggle() }
+        hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in self?.panel.toggle() }
 
+        log.notice("Launch: hotkey done, status item next")
         setUpStatusItem()
         promptForAccessibilityOnce()
     }
@@ -139,7 +144,7 @@ extension AppDelegate: NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let open = NSMenuItem(title: "Open Pasternak", action: #selector(openPanel), keyEquivalent: "v")
-        open.keyEquivalentModifierMask = [.control, .shift]
+        open.keyEquivalentModifierMask = [.command, .shift]
         let pause = NSMenuItem(title: "Pause Capturing", action: #selector(pauseClicked), keyEquivalent: "")
         pause.state = monitor.isPaused ? .on : .off
         let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")

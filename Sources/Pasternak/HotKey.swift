@@ -16,7 +16,8 @@ final class HotKey {
         Self.nextID += 1
         Self.handlers[id] = handler
         let hotKeyID = EventHotKeyID(signature: OSType(0x5053_544B), id: id)  // 'PSTK'
-        RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hotKeyID, GetEventDispatcherTarget(), 0, &ref)
+        let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hotKeyID, GetEventDispatcherTarget(), 0, &ref)
+        log.notice("Hotkey register status \(status, privacy: .public)")
     }
 
     private static func installHandlerIfNeeded() {
@@ -28,7 +29,10 @@ final class HotKey {
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
             let id = hk.id
-            MainActor.assumeIsolated { HotKey.handlers[id]?() }
+            MainActor.assumeIsolated {
+                log.notice("Hotkey pressed id=\(id, privacy: .public)")
+                HotKey.handlers[id]?()
+            }
             return noErr
         }, 1, &spec, nil, nil)
     }

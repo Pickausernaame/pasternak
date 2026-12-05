@@ -63,10 +63,12 @@ final class PanelController {
                               width: area.width - 2 * Self.margin, height: Self.height), display: true)
         panel.orderFrontRegardless()
         panel.makeKey()
+        log.notice("Panel shown frame=\(NSStringFromRect(self.panel.frame), privacy: .public) visible=\(self.panel.isVisible, privacy: .public) key=\(self.panel.isKeyWindow, privacy: .public) items=\(self.model.visibleItems.count, privacy: .public)")
         installKeyMonitor()
     }
 
     func hide() {
+        if panel.isVisible { log.notice("Panel hidden") }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         panel.orderOut(nil)
