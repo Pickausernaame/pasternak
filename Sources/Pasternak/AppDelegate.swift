@@ -63,7 +63,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.onChange = { [weak self] in self?.scheduleSave() }
 
         monitor = ClipboardMonitor(reader: SystemPasteboardReader(), apps: SystemFrontmostApp(), store: store)
-        monitor.onCapture = { _ in Prefs.playIfEnabled(toggle: Prefs.soundOnCopy, sound: Prefs.copySound) }
+        monitor.filter.ignoredBundleIDs = Prefs.ignoredBundleIDs
+        NotificationCenter.default.addObserver(forName: .ignoredAppsChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.monitor.filter.ignoredBundleIDs = Prefs.ignoredBundleIDs }
+        }
+        monitor.onCapture = { [weak self] _ in
+            Prefs.playIfEnabled(toggle: Prefs.soundOnCopy, sound: Prefs.copySound)
+            self?.recognizePendingImages()
+        }
+        recognizePendingImages()  // images saved before OCR existed
         monitor.start()
 
         paster = Paster(store: store)
@@ -163,6 +171,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return image
         }
         return NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "Pasternak")
+    }
+
+    private var isRecognizing = false
+
+    /// OCR for images that have no recognized text yet, one at a time, off the main thread.
+    private func recognizePendingImages() {
+        guard !isRecognizing,
+              let item = store.items.first(where: { $0.kind == .image && $0.ocrText == nil }) else { return }
+        guard let rep = item.representations.first(where: { $0.type == PBType.png }) ?? item.representations.first,
+              let data = try? store.data(for: rep) else {
+            store.setRecognizedText(id: item.id, "")  // unreadable: don't retry forever
+            return recognizePendingImages()
+        }
+        isRecognizing = true
+        Task.detached(priority: .utility) {
+            let text = TextRecognizer.recognize(data)
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                store.setRecognizedText(id: item.id, text)
+                isRecognizing = false
+                recognizePendingImages()
+            }
+        }
     }
 
     /// Called for `pasternak get` on a secret. Asks Touch ID only if enabled in Settings.

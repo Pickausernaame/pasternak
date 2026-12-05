@@ -16,7 +16,7 @@ public struct KeyInput: Sendable {
 }
 
 public enum PanelCommand: Equatable, Sendable {
-    case moveLeft, moveRight, paste(plain: Bool), pasteIndex(Int), deleteSelected, toggleSecret, escape, typeText(String), backspace
+    case moveLeft, moveRight, paste(plain: Bool), pasteIndex(Int), deleteSelected, toggleSecret, togglePin, escape, typeText(String), backspace
 }
 
 public enum PanelKeymap {
@@ -37,6 +37,7 @@ public enum PanelKeymap {
         if k.command {
             if let digit = Int(k.characters), (1...9).contains(digit) { return .pasteIndex(digit - 1) }
             if k.keyCode == 1 || k.characters.lowercased() == "s" { return .toggleSecret }  // ⌘S (any layout)
+            if k.keyCode == 35 || k.characters.lowercased() == "p" { return .togglePin }    // ⌘P
             return nil
         }
         guard !k.control, !k.characters.isEmpty,

@@ -108,6 +108,8 @@ final class PanelController {
         case .delete(let id):
             store.delete(id: id)
             model.select(model.selectedIndex)
+        case .togglePin(let id):
+            if let item = store.items.first(where: { $0.id == id }) { store.setPinned(id: id, !item.isPinned) }
         case .toggleSecret(let id):
             if let item = store.items.first(where: { $0.id == id }) { store.setSecret(id: id, !item.isSecret) }
         case .paste(let item, let plain):

@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage(Prefs.soundOnPaste) private var soundOnPaste = false
     @AppStorage(Prefs.pasteSound) private var pasteSound = "Pop"
     @AppStorage(Prefs.confirmSecretReveal) private var confirmReveal = false
+    @State private var ignored: [String] = UserDefaults.standard.stringArray(forKey: Prefs.ignoredApps) ?? []
+    @State private var ignoredSelection: String?
     @State private var launchAtLogin: Bool
     @State private var cliInstalled = CLIInstaller.isInstalled
     @State private var cliError: String?
@@ -26,6 +28,25 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, on in
                         if !setLaunchAtLogin(on) { launchAtLogin = !on }
                     }
+            }
+            Section("Ignored Apps") {
+                List(selection: $ignoredSelection) {
+                    ForEach(ignored, id: \.self) { id in
+                        HStack {
+                            Image(nsImage: AppIcons.icon(for: id)).resizable().frame(width: 16, height: 16)
+                            Text(Self.appName(id))
+                        }
+                    }
+                }
+                .frame(minHeight: 70)
+                HStack {
+                    Button { addIgnoredApp() } label: { Image(systemName: "plus") }
+                    Button { removeIgnoredApp() } label: { Image(systemName: "minus") }
+                        .disabled(ignoredSelection == nil)
+                    Spacer()
+                    Text("Nothing copied in these apps is saved.").font(.caption).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
             }
             Section("Sounds") {
                 soundRow("Play sound on copy", isOn: $soundOnCopy, sound: $copySound)
@@ -87,6 +108,34 @@ struct SettingsView: View {
             }
         }
     }
+
+    private func addIgnoredApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            if let id = Bundle(url: url)?.bundleIdentifier, !ignored.contains(id) { ignored.append(id) }
+        }
+        saveIgnored()
+    }
+
+    private func removeIgnoredApp() {
+        ignored.removeAll { $0 == ignoredSelection }
+        ignoredSelection = nil
+        saveIgnored()
+    }
+
+    private func saveIgnored() {
+        UserDefaults.standard.set(ignored, forKey: Prefs.ignoredApps)
+        NotificationCenter.default.post(name: .ignoredAppsChanged, object: nil)
+    }
+
+    static func appName(_ bundleID: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
+        return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+    }
 }
 
 @MainActor
@@ -113,4 +162,8 @@ final class SettingsWindowController {
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
+}
+
+extension Notification.Name {
+    static let ignoredAppsChanged = Notification.Name("PasternakIgnoredAppsChanged")
 }

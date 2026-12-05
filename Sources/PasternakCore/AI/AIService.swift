@@ -55,7 +55,8 @@ public final class AIService {
         case .text: item.plainText
         case .link: item.url?.absoluteString ?? item.plainText
         case .files: item.fileURLs.map(\.path).joined(separator: "\n")
-        case .image, .other: nil
+        case .image: item.ocrText.flatMap { $0.isEmpty ? nil : $0 }
+        case .other: nil
         }
     }
 
@@ -68,12 +69,15 @@ public final class AIService {
             case .text: preview = String((item.plainText ?? "").prefix(200))
             case .link: preview = item.url?.absoluteString ?? ""
             case .files: preview = item.fileURLs.map(\.lastPathComponent).joined(separator: ", ")
-            case .image: preview = "Image"
+            case .image:
+                let text = item.ocrText ?? ""
+                preview = text.isEmpty ? "Image" : "Image with text: " + String(text.prefix(200))
             case .other: preview = "\(item.source.name) data"
             }
         }
         return ItemSummary(id: item.shortID, kind: item.kind.rawValue, source: item.source.name,
                            createdAt: iso.string(from: item.createdAt), preview: preview, isSecret: item.isSecret,
-                           size: item.byteSize, files: item.kind == .files && !item.isSecret ? item.fileURLs.map(\.path) : nil)
+                           size: item.byteSize, files: item.kind == .files && !item.isSecret ? item.fileURLs.map(\.path) : nil,
+                           pinned: item.isPinned)
     }
 }

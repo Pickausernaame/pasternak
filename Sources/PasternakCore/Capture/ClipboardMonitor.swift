@@ -70,7 +70,7 @@ public final class ClipboardMonitor {
     private let reader: PasteboardReading
     private let apps: FrontmostAppProviding
     private let store: HistoryStore
-    private let filter: CaptureFilter
+    public var filter: CaptureFilter
     private let now: () -> Date
     private var lastChange: Int
     private var timer: Timer?
@@ -91,6 +91,7 @@ public final class ClipboardMonitor {
         lastChange = count
         guard !isPaused else { return }
         let source = apps.current()
+        guard !filter.isIgnored(source) else { return }  // don't even read what an ignored app copied
         let snapshot = reader.snapshot()
         guard reader.changeCount == count else { return }  // changed while reading; next poll picks it up
         guard case .accept(let secret) = filter.decide(snapshot, source: source),

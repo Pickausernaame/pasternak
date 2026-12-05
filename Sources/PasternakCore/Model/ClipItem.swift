@@ -63,6 +63,10 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
     public var searchText: String
     /// Non-nil when the item is a secret. Optional so history files from v1 decode unchanged.
     public var secretReason: SecretReason?
+    /// Set while the item is pinned: pinned items are never removed by the age/count limits.
+    public var pinnedAt: Date?
+    /// Text recognized on an image (OCR); "" once recognition ran and found nothing.
+    public var ocrText: String?
 
     public init(id: UUID = UUID(), kind: ClipKind, createdAt: Date, source: SourceApp,
                 representations: [StoredRepresentation], plainText: String? = nil, url: URL? = nil,
@@ -85,20 +89,22 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
 
 extension ClipItem {
     public var isSecret: Bool { secretReason != nil }
+    public var isPinned: Bool { pinnedAt != nil }
 
     /// First 8 hex characters of the id, used by the CLI and MCP.
     public var shortID: String { String(id.uuidString.lowercased().prefix(8)) }
 
     /// Searchable text of a non-secret item (content, URL, file names, source app).
     public var contentSearchText: String {
-        ([plainText, url?.absoluteString] + fileURLs.map(\.lastPathComponent) + [source.name])
+        ([plainText, url?.absoluteString, ocrText] + fileURLs.map(\.lastPathComponent)
+            + [source.name, isPinned ? "pinned" : nil])
             .compactMap { $0 }
             .joined(separator: "\n")
     }
 
     /// Searchable text of a secret: never the value itself.
     public var secretSearchText: String {
-        [source.name, "secret", secretReason?.label].compactMap { $0 }.joined(separator: "\n")
+        [source.name, "secret", secretReason?.label, isPinned ? "pinned" : nil].compactMap { $0 }.joined(separator: "\n")
     }
 
     func withSearchText() -> ClipItem {

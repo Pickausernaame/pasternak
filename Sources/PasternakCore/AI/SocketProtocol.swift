@@ -20,9 +20,10 @@ public struct ItemSummary: Codable, Equatable, Sendable {
     public var isSecret: Bool
     public var size: Int
     public var files: [String]?
+    public var pinned: Bool = false
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, source, preview, size, files
+        case id, kind, source, preview, size, files, pinned
         case createdAt = "created_at"
         case isSecret = "is_secret"
     }

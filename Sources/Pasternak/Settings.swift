@@ -7,6 +7,11 @@ enum Prefs {
     static let soundOnPaste = "soundOnPaste"
     static let pasteSound = "pasteSound"
     static let confirmSecretReveal = "confirmSecretReveal"
+    static let ignoredApps = "ignoredApps"  // [bundle id]
+
+    static var ignoredBundleIDs: Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: ignoredApps) ?? [])
+    }
 
     static func register() {
         UserDefaults.standard.register(defaults: [

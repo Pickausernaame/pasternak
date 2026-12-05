@@ -38,6 +38,8 @@ public final class HistoryStore {
         if let dup = items.firstIndex(where: { $0.contentHash == item.contentHash }) {
             let old = items.remove(at: dup)
             item.id = old.id  // stable id: `pasternak get <id>` in scripts keeps working
+            item.pinnedAt = old.pinnedAt
+            item.ocrText = item.ocrText ?? old.ocrText
             // A password re-copied from a text field has no marker any more; it is still a secret
             // unless the user unmarked it (an override would have been applied above).
             if item.secretReason == nil, secretOverrides[item.contentHash] == nil {
@@ -113,10 +115,39 @@ public final class HistoryStore {
         if enforceLimits() { onChange?() }
     }
 
+    /// All query words in any order; if nothing matches, a fuzzy match (letters in order, gaps allowed)
+    /// for queries of 3+ characters, best matches first.
     public func search(_ query: String) -> [ClipItem] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return items }
-        return items.filter { $0.searchText.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        let words = q.split(whereSeparator: \.isWhitespace).map(String.init)
+        let exact = items.filter { item in words.allSatisfy { item.searchText.range(of: $0, options: options) != nil } }
+        guard exact.isEmpty, q.count >= 3 else { return exact }
+        let needle = Array(q.filter { !$0.isWhitespace }.folding(options: options, locale: nil))
+        return items.compactMap { item in
+            FuzzyMatch.score(needle, in: item.searchText.folding(options: options, locale: nil)).map { (item, $0) }
+        }
+        .sorted { $0.1 > $1.1 }
+        .map(\.0)
+    }
+
+    public func setPinned(id: UUID, _ pinned: Bool) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].pinnedAt = pinned ? now() : nil
+        items[i] = items[i].withSearchText()
+        onChange?()
+    }
+
+    /// Stores OCR text of an image; a key found on it makes the image a secret (unless the user said otherwise).
+    public func setRecognizedText(id: UUID, _ text: String) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].ocrText = text
+        if !items[i].isSecret, secretOverrides[items[i].contentHash] == nil, let match = SecretDetector.detect(text) {
+            items[i].secretReason = .detected(match.rule)
+        }
+        items[i] = items[i].withSearchText()
+        onChange?()
     }
 
     public func data(for rep: StoredRepresentation) throws -> Data {
@@ -129,11 +160,14 @@ public final class HistoryStore {
     @discardableResult
     private func enforceLimits() -> Bool {
         let cutoff = now().addingTimeInterval(-maxAge)
-        var removed = items.filter { $0.createdAt < cutoff }
-        items.removeAll { $0.createdAt < cutoff }
-        if items.count > maxItems {
-            removed += items[maxItems...]
-            items.removeLast(items.count - maxItems)
+        var removed = items.filter { !$0.isPinned && $0.createdAt < cutoff }
+        items.removeAll { !$0.isPinned && $0.createdAt < cutoff }
+        var unpinned = 0
+        items.removeAll { item in  // newest first, so the oldest unpinned items go
+            guard !item.isPinned else { return false }
+            unpinned += 1
+            if unpinned > maxItems { removed.append(item); return true }
+            return false
         }
         for item in removed { discard(item) }
         if !removed.isEmpty { pruneOverrides() }

@@ -44,6 +44,10 @@ struct CardView: View {
                 .frame(width: 20, height: 20)
             Text(item.source.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
             Spacer(minLength: 4)
+            if item.isPinned {
+                Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(.orange)
+                    .accessibilityLabel("Pinned")
+            }
             Text(RelativeTime.short(item.createdAt)).font(.system(size: 11)).foregroundStyle(.secondary)
         }
     }

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum CaptureDecision: Equatable, Sendable {
-    public enum Reason: Equatable, Sendable { case transient, ownWrite, tooLarge, empty }
+    public enum Reason: Equatable, Sendable { case transient, ownWrite, tooLarge, empty, ignoredApp }
     /// Store the copy; `secret` is set when it must be stored as a secret.
     case accept(secret: SecretReason?)
     case reject(Reason)
@@ -27,11 +27,19 @@ public struct CaptureFilter: Sendable {
     public static let ownMarkerType = "local.pasternak.own"
     public static let maxBytes = 20 * 1024 * 1024
 
+    /// Apps the user excluded in Settings: nothing copied there is stored.
+    public var ignoredBundleIDs: Set<String> = []
+
     public init() {}
+
+    public func isIgnored(_ source: SourceApp) -> Bool {
+        source.bundleID.map(ignoredBundleIDs.contains) ?? false
+    }
 
     public func decide(_ snapshot: PasteboardSnapshot, source: SourceApp) -> CaptureDecision {
         let types = snapshot.allTypes
         if types.isEmpty { return .reject(.empty) }
+        if isIgnored(source) { return .reject(.ignoredApp) }
         if types.contains(Self.ownMarkerType) { return .reject(.ownWrite) }
         let concealed = types.contains(Self.concealedType)  // wins over transient: password managers set both
         if !concealed, !types.isDisjoint(with: Self.transientTypes) { return .reject(.transient) }
