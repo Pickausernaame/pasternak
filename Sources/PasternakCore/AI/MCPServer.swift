@@ -1,0 +1,144 @@
+import Foundation
+
+/// Minimal MCP server (JSON-RPC 2.0 over newline-delimited stdio) exposing the history as tools.
+/// It talks to the app only through `send`, so it never holds the encryption key.
+public final class MCPServer {
+    public static let protocolVersion = "2025-06-18"
+    public typealias Send = (AIRequest) async throws -> AIResponse
+
+    private let send: Send
+
+    public init(send: @escaping Send) { self.send = send }
+
+    /// Handles one JSON-RPC line; returns the response line, or nil for notifications.
+    public func handle(line: String) async -> String? {
+        guard let msg = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any] else {
+            return encode(["jsonrpc": "2.0", "id": NSNull(), "error": ["code": -32700, "message": "Parse error"]])
+        }
+        let id = msg["id"]
+        guard let method = msg["method"] as? String else {
+            return id == nil ? nil : reply(id, error: -32600, "Invalid request")
+        }
+        if id == nil { return nil }  // notification (e.g. notifications/initialized)
+        let params = msg["params"] as? [String: Any] ?? [:]
+        switch method {
+        case "initialize":
+            return reply(id, result: [
+                "protocolVersion": Self.protocolVersion,
+                "capabilities": ["tools": [String: Any]()],
+                "serverInfo": ["name": "pasternak", "version": "0.2.0"],
+                "instructions": Self.instructions,
+            ])
+        case "ping":
+            return reply(id, result: [String: Any]())
+        case "tools/list":
+            return reply(id, result: ["tools": Self.tools])
+        case "tools/call":
+            return reply(id, result: await callTool(params))
+        default:
+            return reply(id, error: -32601, "Method not found: \(method)")
+        }
+    }
+
+    private func callTool(_ params: [String: Any]) async -> [String: Any] {
+        let args = params["arguments"] as? [String: Any] ?? [:]
+        let limit = (args["limit"] as? Int) ?? 20
+        let request: AIRequest
+        switch params["name"] as? String {
+        case "list_recent": request = .list(limit: limit)
+        case "search":
+            guard let q = args["query"] as? String else { return toolError("Missing 'query'") }
+            request = .search(query: q, limit: limit)
+        case "get_item":
+            guard let id = args["id"] as? String else { return toolError("Missing 'id'") }
+            request = .getItem(id: id)
+        case "add_text":
+            guard let text = args["text"] as? String else { return toolError("Missing 'text'") }
+            request = .addText(text)
+        default:
+            return toolError("Unknown tool")
+        }
+        do {
+            switch try await send(request) {
+            case .error(let message): return toolError(message)
+            case .value: return toolError("Not available over MCP")
+            case .items(let items): return toolResult(["items": items])
+            case .item(let item, let text, let shell):
+                return toolResult(ItemPayload(item: item, text: text, useInShell: shell))
+            }
+        } catch {
+            return toolError(String(describing: error))
+        }
+    }
+
+    private struct ItemPayload: Encodable {
+        var item: ItemSummary
+        var text: String?
+        var useInShell: String?
+        enum CodingKeys: String, CodingKey {
+            case item, text
+            case useInShell = "use_in_shell"
+        }
+    }
+
+    private func toolResult(_ value: some Encodable) -> [String: Any] {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let text = (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        return ["content": [["type": "text", "text": text]], "isError": false]
+    }
+
+    private func toolError(_ message: String) -> [String: Any] {
+        ["content": [["type": "text", "text": message]], "isError": true]
+    }
+
+    private func reply(_ id: Any?, result: [String: Any]) -> String? {
+        encode(["jsonrpc": "2.0", "id": id ?? NSNull(), "result": result])
+    }
+
+    private func reply(_ id: Any?, error code: Int, _ message: String) -> String? {
+        encode(["jsonrpc": "2.0", "id": id ?? NSNull(), "error": ["code": code, "message": message]])
+    }
+
+    private func encode(_ object: [String: Any]) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes]) else { return nil }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static let instructions = """
+    Pasternak is the user's clipboard history. Items marked is_secret show only a masked preview \
+    (e.g. "sk-*****Xy"); their values are never returned. To use a secret in a shell command or script, \
+    insert the substitution from use_in_shell, e.g. $(pasternak get 1a2b3c4d), and run it — never ask for the value.
+    """
+
+    static var tools: [[String: Any]] { [
+        [
+            "name": "list_recent",
+            "description": "List the most recent clipboard history items, newest first. Secrets are masked.",
+            "inputSchema": ["type": "object", "properties": [
+                "limit": ["type": "integer", "minimum": 1, "maximum": 100, "description": "How many items (default 20)"],
+            ]],
+            "annotations": ["readOnlyHint": true],
+        ],
+        [
+            "name": "search",
+            "description": "Search clipboard history by text, link, file name or source app. Secrets are matched only by app name and are masked.",
+            "inputSchema": ["type": "object", "properties": [
+                "query": ["type": "string"],
+                "limit": ["type": "integer", "minimum": 1, "maximum": 100],
+            ], "required": ["query"]],
+            "annotations": ["readOnlyHint": true],
+        ],
+        [
+            "name": "get_item",
+            "description": "Get one item by id with its full text. For a secret, returns only the mask and use_in_shell: a $(pasternak get <id>) substitution to put in commands instead of the value.",
+            "inputSchema": ["type": "object", "properties": ["id": ["type": "string"]], "required": ["id"]],
+            "annotations": ["readOnlyHint": true],
+        ],
+        [
+            "name": "add_text",
+            "description": "Add text as the newest clipboard history item and put it on the system clipboard. Existing items are never changed.",
+            "inputSchema": ["type": "object", "properties": ["text": ["type": "string"]], "required": ["text"]],
+        ],
+    ] }
+}
