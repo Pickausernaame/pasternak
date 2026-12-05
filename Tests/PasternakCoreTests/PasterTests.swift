@@ -1,0 +1,44 @@
+import AppKit
+import Testing
+@testable import PasternakCore
+
+struct FakeAX: AccessibilityChecking {
+    var trusted: Bool
+    func isTrusted(prompt: Bool) -> Bool { trusted }
+}
+
+final class FakeKeys: KeystrokeSending {
+    var sent = 0
+    func sendCommandV() { sent += 1 }
+}
+
+@MainActor
+struct PasterTests {
+    let pb = NSPasteboard(name: .init("pasternak-test-\(UUID())"))
+    let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
+
+    func richItem() -> ClipItem {
+        let snap = PasteboardSnapshot(items: [[
+            "public.rtf": Data("{\\rtf1 hi}".utf8),
+            "public.utf8-plain-text": Data("hi".utf8),
+        ]])
+        return Classifier.classify(snap, source: Fx.safari, now: Fx.now)!
+    }
+
+    @Test func writeRestoresAllRepresentationsWithMarker() throws {
+        let paster = Paster(pasteboard: pb, store: store, ax: FakeAX(trusted: true), keys: FakeKeys())
+        try paster.write(richItem(), plainText: false)
+        let types = Set(pb.types?.map(\.rawValue) ?? [])
+        #expect(types.isSuperset(of: ["public.rtf", "public.utf8-plain-text", "local.pasternak.own"]))
+    }
+
+    @Test func pasteWithoutAccessibilityCopiesOnly() async {
+        let keys = FakeKeys()
+        let paster = Paster(pasteboard: pb, store: store, ax: FakeAX(trusted: false), keys: keys)
+        let result = await paster.paste(richItem(), plainText: true)
+        #expect(result == .copiedOnly)
+        #expect(keys.sent == 0)
+        #expect(pb.string(forType: .string) == "hi")
+        #expect(pb.data(forType: .rtf) == nil)
+    }
+}
