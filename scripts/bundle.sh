@@ -3,6 +3,7 @@
 # Set PASTERNAK_SIGN_IDENTITY to your "Apple Development: …" identity
 # (see: security find-identity -v -p codesigning) for a stable signature.
 set -euo pipefail
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$(dirname "$0")/.."
 
 swift build -c release
