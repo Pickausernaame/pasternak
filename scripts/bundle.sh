@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds Pasternak.app into ./build and signs it.
+# Builds Pasternak.app into ./build, signs it and installs it into /Applications
+# (pass --no-install to skip the install).
 # Set PASTERNAK_SIGN_IDENTITY to your "Apple Development: …" identity
 # (see: security find-identity -v -p codesigning) for a stable signature.
 set -euo pipefail
@@ -24,3 +25,14 @@ fi
 codesign --force --options runtime -s "$IDENTITY" "$APP/Contents/MacOS/pasternak-cli"
 codesign --force --options runtime -s "$IDENTITY" "$APP"
 echo "Built $APP"
+
+if [ "${1:-}" != "--no-install" ]; then
+    DEST=/Applications/Pasternak.app
+    pkill -x Pasternak 2>/dev/null || true
+    rm -rf "$DEST"
+    ditto "$APP" "$DEST"
+    # Keep the `pasternak` command pointing at the installed copy.
+    LINK="$HOME/.local/bin/pasternak"
+    if [ -L "$LINK" ]; then ln -sf "$DEST/Contents/MacOS/pasternak-cli" "$LINK"; fi
+    echo "Installed $DEST"
+fi
