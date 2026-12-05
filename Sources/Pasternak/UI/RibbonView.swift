@@ -35,9 +35,16 @@ struct RibbonView: View {
             Spacer()
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                Text(model.query.isEmpty ? "Search" : model.query)
-                    .foregroundStyle(model.query.isEmpty ? .secondary : .primary)
-                    .lineLimit(1)
+                HStack(spacing: 1) {
+                    // Like a native field: caret before the placeholder, after typed text.
+                    if model.query.isEmpty {
+                        Caret()
+                        Text("Search").foregroundStyle(.secondary)
+                    } else {
+                        Text(model.query).lineLimit(1).truncationMode(.head)
+                        Caret()
+                    }
+                }
                 Spacer(minLength: 0)
             }
             .font(.system(size: 13))
@@ -100,5 +107,19 @@ extension View {
         self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
             .shadow(color: .black.opacity(0.3), radius: 25, y: 10)
         #endif
+    }
+}
+
+/// Blinking text caret for the type-to-search field (the panel takes keys itself, there is no NSTextField).
+private struct Caret: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.53)) { context in
+            let on = Int(context.date.timeIntervalSinceReferenceDate / 0.53) % 2 == 0
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Color.accentColor)
+                .frame(width: 2, height: 16)
+                .opacity(on ? 1 : 0)
+        }
+        .accessibilityHidden(true)
     }
 }
