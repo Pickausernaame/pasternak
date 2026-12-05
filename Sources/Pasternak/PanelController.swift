@@ -1,0 +1,123 @@
+import AppKit
+import PasternakCore
+import SwiftUI
+
+struct MenuActions {
+    var isPaused: () -> Bool
+    var togglePause: () -> Void
+    var clearHistory: () -> Void
+    var quit: () -> Void
+}
+
+/// A borderless panel that can take keyboard focus without activating Pasternak,
+/// so the previously active app stays frontmost and receives the paste.
+final class KeyablePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+@MainActor
+final class PanelController {
+    static let height: CGFloat = 250
+    static let margin: CGFloat = 12
+
+    private let store: HistoryStore
+    private let paster: Paster
+    private let model: PanelViewModel
+    private let panel: KeyablePanel
+    private var keyMonitor: Any?
+
+    init(store: HistoryStore, paster: Paster, menu: MenuActions) {
+        self.store = store
+        self.paster = paster
+        model = PanelViewModel(store: store)
+        panel = KeyablePanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
+                             backing: .buffered, defer: true)
+        panel.level = .statusBar
+        panel.collectionBehavior = [.auxiliary, .stationary, .moveToActiveSpace, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.animationBehavior = .none
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+
+        let root = RibbonView(model: model, menu: menu,
+                              onPaste: { [weak self] item, plain in self?.perform(.paste(item, plain: plain)) })
+        panel.contentView = NSHostingView(rootView: root)
+
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hide() }
+        }
+    }
+
+    var isVisible: Bool { panel.isVisible }
+
+    func toggle() { isVisible ? hide() : show() }
+
+    func show() {
+        model.reset()
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        guard let area = screen?.visibleFrame else { return }
+        panel.setFrame(NSRect(x: area.minX + Self.margin, y: area.minY + Self.margin,
+                              width: area.width - 2 * Self.margin, height: Self.height), display: true)
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        installKeyMonitor()
+    }
+
+    func hide() {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+        panel.orderOut(nil)
+    }
+
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === self.panel else { return event }
+            let flags = event.modifierFlags
+            let input = KeyInput(keyCode: event.keyCode, characters: event.charactersIgnoringModifiers ?? "",
+                                 command: flags.contains(.command), shift: flags.contains(.shift),
+                                 control: flags.contains(.control), option: flags.contains(.option))
+            // Plain typing uses the translated characters (respects the active layout, e.g. Russian).
+            var resolved = input
+            if !input.command { resolved.characters = event.characters ?? "" }
+            guard let command = PanelKeymap.command(for: resolved) else { return event }
+            self.perform(self.model.handle(command))
+            return nil
+        }
+    }
+
+    private func perform(_ action: PanelAction) {
+        switch action {
+        case .none:
+            break
+        case .close:
+            hide()
+        case .delete(let id):
+            store.delete(id: id)
+            model.select(model.selectedIndex)
+        case .paste(let item, let plain):
+            if item.missingFiles { NSSound.beep(); return }
+            hide()
+            Task {
+                let result = await paster.paste(item, plainText: plain)
+                if result == .copiedOnly { showAccessibilityHint() }
+            }
+        }
+    }
+
+    private func showAccessibilityHint() {
+        let alert = NSAlert()
+        alert.messageText = "Copied. Grant Accessibility to paste automatically."
+        alert.informativeText = "System Settings › Privacy & Security › Accessibility › Pasternak."
+        alert.addButton(withTitle: "Open Settings")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}

@@ -9,15 +9,33 @@ public final class SystemPasteboardReader: PasteboardReading {
     private let pasteboard: NSPasteboard
     public init(pasteboard: NSPasteboard = .general) { self.pasteboard = pasteboard }
     public var changeCount: Int { pasteboard.changeCount }
+
+    /// Types never read: heavy, app-private or promise-based data that is slow to render
+    /// and useless to paste back elsewhere.
+    static func isSkipped(_ type: String) -> Bool {
+        type.hasPrefix("dyn.")
+            || type.hasPrefix("com.microsoft.ole.source")
+            || type.hasPrefix("org.chromium.")
+            || type.hasPrefix("com.apple.pasteboard.promised-")
+            || ["com.apple.webarchive", "Apple Web Archive pasteboard type", "com.apple.NSFilePromiseItemMetaData",
+                "com.apple.notes.richtext", "com.apple.is-remote-clipboard"].contains(type)
+    }
+
     public func snapshot() -> PasteboardSnapshot {
-        let items = (pasteboard.pasteboardItems ?? []).map { item in
+        let items = pasteboard.pasteboardItems ?? []
+        let allTypes = Set(items.flatMap(\.types).map(\.rawValue))
+        // Secret or own content: report the types only, never read the data.
+        let markers = CaptureFilter.ignoredTypes.union([CaptureFilter.ownMarkerType])
+        if !allTypes.isDisjoint(with: markers) {
+            return PasteboardSnapshot(items: [Dictionary(uniqueKeysWithValues: allTypes.map { ($0, Data()) })])
+        }
+        return PasteboardSnapshot(items: items.map { item in
             var dict: [String: Data] = [:]
-            for type in item.types {
+            for type in item.types where !Self.isSkipped(type.rawValue) {
                 if let data = item.data(forType: type) { dict[type.rawValue] = data }
             }
             return dict
-        }
-        return PasteboardSnapshot(items: items)
+        })
     }
 }
 
@@ -61,6 +79,7 @@ public final class ClipboardMonitor {
         lastChange = count
         guard !isPaused else { return }
         let snapshot = reader.snapshot()
+        guard reader.changeCount == count else { return }  // changed while reading; next poll picks it up
         let source = apps.current()
         guard filter.decide(snapshot, source: source) == .accept,
               let item = Classifier.classify(snapshot, source: source, now: now()) else { return }

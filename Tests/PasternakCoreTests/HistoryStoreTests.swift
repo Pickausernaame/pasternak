@@ -127,3 +127,19 @@ struct HistoryStoreTests {
         #expect(calls == 1)
     }
 }
+
+@MainActor
+struct HistoryStoreTouchTests {
+    @Test func touchMovesItemToTopKeepingBlobs() throws {
+        let blobs = InMemoryBlobStore()
+        let store = HistoryStore(items: [], blobs: blobs, now: { Fx.now })
+        store.add(Fx.item(String(repeating: "a", count: 300 * 1024), at: Fx.now.addingTimeInterval(-60)))
+        store.add(Fx.item("b", at: Fx.now.addingTimeInterval(-30)))
+        let big = store.items[1]
+        store.touch(id: big.id)
+        #expect(store.items[0].id == big.id)
+        #expect(store.items[0].createdAt == Fx.now)
+        #expect(blobs.count == 1)
+        #expect(try store.data(for: store.items[0].representations[0]).count == 300 * 1024)
+    }
+}

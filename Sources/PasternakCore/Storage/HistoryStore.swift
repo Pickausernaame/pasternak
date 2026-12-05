@@ -39,6 +39,15 @@ public final class HistoryStore {
         onChange?()
     }
 
+    /// Moves an existing item to the top with a fresh timestamp (used after pasting it).
+    public func touch(id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        var item = items.remove(at: index)
+        item.createdAt = now()
+        items.insert(item, at: 0)
+        onChange?()
+    }
+
     public func delete(id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         discard(items.remove(at: index))

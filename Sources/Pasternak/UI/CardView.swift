@@ -1,0 +1,134 @@
+import AppKit
+import PasternakCore
+import SwiftUI
+
+struct CardView: View {
+    let item: ClipItem
+    let index: Int
+    let isSelected: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            header
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .clipped()
+            footer
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .frame(width: Metrics.cardSize.width, height: Metrics.cardSize.height)
+        .background(background, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
+        .shadow(color: .black.opacity(isSelected ? 0.3 : 0), radius: 12, y: 8)
+        .scaleEffect(isSelected ? 1.03 : 1)
+        .offset(y: isSelected ? -4 : 0)
+        .animation(.spring(duration: 0.2), value: isSelected)
+        .contentShape(Rectangle())
+    }
+
+    private var background: Color {
+        switch (scheme, isSelected) {
+        case (.dark, false): .white.opacity(0.08)
+        case (.dark, true): .white.opacity(0.20)
+        case (_, false): .white.opacity(0.70)
+        case (_, true): .white
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 7) {
+            Image(nsImage: AppIcons.icon(for: item.source.bundleID))
+                .resizable()
+                .frame(width: 20, height: 20)
+            Text(item.source.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(RelativeTime.short(item.createdAt)).font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch item.kind {
+        case .text:
+            let text = item.plainText ?? ""
+            Text(text.prefix(600))
+                .font(looksLikeCode(text) ? .system(size: 12, design: .monospaced) : .system(size: 13))
+        case .link:
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.url?.host ?? "").font(.system(size: 13, weight: .semibold))
+                Text(linkTail).font(.system(size: 13)).foregroundStyle(.secondary)
+            }
+        case .image:
+            if let data = item.thumbnailPNG, let image = NSImage(data: data) {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+        case .files:
+            VStack(alignment: .leading, spacing: 6) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: item.fileURLs.first?.path ?? ""))
+                    .resizable().frame(width: 56, height: 56)
+                Text(item.fileURLs.map(\.lastPathComponent).joined(separator: ", ")).lineLimit(2)
+                if item.missingFiles { Text("File not found").foregroundStyle(.red) }
+            }
+            .font(.system(size: 13))
+        case .other:
+            Text("\(item.source.name) data").font(.system(size: 13)).foregroundStyle(.secondary)
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            Text(footerLabel)
+            Spacer()
+            if index < 9 { Text("⌘\(index + 1)") }
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.tertiary)
+    }
+
+    private var footerLabel: String {
+        switch item.kind {
+        case .text: "\(item.plainText?.count ?? 0) characters"
+        case .link: "Link"
+        case .files: item.fileURLs.count == 1 ? "File" : "\(item.fileURLs.count) files"
+        case .image, .other: ByteCountFormatter.string(fromByteCount: Int64(item.byteSize), countStyle: .file)
+        }
+    }
+
+    private var linkTail: String {
+        guard let url = item.url else { return "" }
+        return url.path + (url.query.map { "?" + $0 } ?? "")
+    }
+
+    private func looksLikeCode(_ text: String) -> Bool {
+        text.contains("\n") && text.contains(where: { "{};=()".contains($0) })
+    }
+}
+
+@MainActor
+enum AppIcons {
+    private static var cache: [String: NSImage] = [:]
+    private static let fallback = NSImage(systemSymbolName: "app", accessibilityDescription: nil) ?? NSImage()
+
+    static func icon(for bundleID: String?) -> NSImage {
+        guard let bundleID else { return fallback }
+        if let cached = cache[bundleID] { return cached }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return fallback }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        cache[bundleID] = icon
+        return icon
+    }
+}
+
+enum RelativeTime {
+    static func short(_ date: Date, now: Date = Date()) -> String {
+        let s = max(0, Int(now.timeIntervalSince(date)))
+        switch s {
+        case ..<60: return "now"
+        case ..<3600: return "\(s / 60)m"
+        case ..<86400: return "\(s / 3600)h"
+        default: return "\(s / 86400)d"
+        }
+    }
+}

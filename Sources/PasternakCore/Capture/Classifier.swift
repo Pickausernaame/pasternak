@@ -82,7 +82,10 @@ public enum Classifier {
     /// replaced by its PNG conversion in `items` (TIFF is large and PNG is lossless).
     private static func imagePNG(in items: inout [[String: Data]]) -> Data? {
         for i in items.indices {
-            if let png = items[i][PBType.png] { return png }
+            if let png = items[i][PBType.png] {
+                items[i][PBType.tiff] = nil
+                return png
+            }
             if let tiff = items[i][PBType.tiff], let png = convertToPNG(tiff) {
                 items[i][PBType.tiff] = nil
                 items[i][PBType.png] = png

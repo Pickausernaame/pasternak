@@ -95,3 +95,9 @@ struct ClassifierTests {
         #expect(item.missingFiles)
     }
 }
+
+@Test func tiffDroppedWhenPNGPresent() throws {
+    let snap = PasteboardSnapshot(items: [["public.png": Fx.png(width: 4, height: 4), "public.tiff": Fx.tiff(width: 4, height: 4)]])
+    let item = try #require(Classifier.classify(snap, source: Fx.safari, now: Fx.now))
+    #expect(item.representations.map(\.type) == ["public.png"])
+}

@@ -23,11 +23,15 @@ public protocol KeystrokeSending {
 public struct SystemKeystrokes: KeystrokeSending {
     public init() {}
     public func sendCommandV() {
+        // Recipe used by Maccy/Clipy: suppress the user's own key presses while posting,
+        // and set ⌘ plus the "left command" device flag (0x08) some apps check.
         let source = CGEventSource(stateID: .combinedSessionState)
-        let key = CGKeyCode(kVK_ANSI_V)
+        source?.setLocalEventsFilterDuringSuppressionState(
+            [.permitLocalMouseEvents, .permitSystemDefinedEvents], state: .eventSuppressionStateSuppressionInterval)
+        let flags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue | 0x000008)
         for down in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
-            event?.flags = .maskCommand
+            let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
+            event?.flags = flags
             event?.post(tap: .cgSessionEventTap)
         }
     }
@@ -68,8 +72,8 @@ public final class Paster {
     public func paste(_ item: ClipItem, plainText: Bool) async -> PasteResult {
         if item.missingFiles { return .fileMissing }
         do { try write(item, plainText: plainText) } catch { return .copiedOnly }
+        store.touch(id: item.id)
         guard ax.isTrusted(prompt: false) else { return .copiedOnly }
-        try? await Task.sleep(for: .milliseconds(50))
         keys.sendCommandV()
         return .pasted
     }

@@ -1,0 +1,162 @@
+import AppKit
+import Carbon.HIToolbox
+import OSLog
+import PasternakCore
+import ServiceManagement
+
+let log = Logger(subsystem: "local.pasternak.app", category: "app")
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var store: HistoryStore!
+    private var persistence: EncryptedPersistence!
+    private var monitor: ClipboardMonitor!
+    private var paster: Paster!
+    private var panel: PanelController!
+    private var hotKey: HotKey?
+    private var statusItem: NSStatusItem!
+    private var saveTask: Task<Void, Never>?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Pasternak", isDirectory: true)
+        let keys = KeychainKeyProvider()
+        persistence = EncryptedPersistence(directory: dir, keys: keys)
+
+        var initial: [ClipItem] = []
+        switch persistence.load() {
+        case .loaded(let items): initial = items
+        case .empty: break
+        case .recoveredFromCorruption(let movedTo):
+            log.error("History unreadable, moved to \(movedTo.path, privacy: .public)")
+            alert("History could not be read and was moved aside. Starting fresh.")
+        }
+
+        store = HistoryStore(items: initial, blobs: EncryptedBlobStore(directory: dir, keys: keys))
+        store.prune()
+        store.onChange = { [weak self] in self?.scheduleSave() }
+
+        monitor = ClipboardMonitor(reader: SystemPasteboardReader(), apps: SystemFrontmostApp(), store: store)
+        monitor.start()
+
+        paster = Paster(store: store)
+        panel = PanelController(store: store, paster: paster, menu: makeMenuActions())
+        hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: controlKey | shiftKey) { [weak self] in self?.panel.toggle() }
+
+        setUpStatusItem()
+        promptForAccessibilityOnce()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        saveTask?.cancel()
+        saveNow(waitUntilDone: true)
+    }
+
+    // MARK: Saving
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
+    }
+
+    /// Encrypts and writes off the main thread; the item list is a Sendable value copy.
+    private func saveNow(waitUntilDone: Bool = false) {
+        let items = store.items
+        let persistence = persistence!
+        if waitUntilDone {
+            do { try persistence.save(items) } catch { log.error("Save failed: \(error, privacy: .public)") }
+            return
+        }
+        Task.detached(priority: .utility) {
+            do { try persistence.save(items) } catch { log.error("Save failed: \(error, privacy: .public)") }
+        }
+    }
+
+    // MARK: Menu
+
+    private func makeMenuActions() -> MenuActions {
+        MenuActions(
+            isPaused: { [weak self] in self?.monitor.isPaused ?? false },
+            togglePause: { [weak self] in self?.togglePause() },
+            clearHistory: { [weak self] in self?.confirmClear() },
+            quit: { NSApp.terminate(nil) }
+        )
+    }
+
+    private func setUpStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "Pasternak")
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+    }
+
+    private func togglePause() { monitor.isPaused.toggle() }
+
+    private func confirmClear() {
+        let a = NSAlert()
+        a.messageText = "Clear all clipboard history?"
+        a.informativeText = "This can't be undone."
+        a.addButton(withTitle: "Clear")
+        a.addButton(withTitle: "Cancel")
+        a.buttons.first?.hasDestructiveAction = true
+        NSApp.activate()
+        if a.runModal() == .alertFirstButtonReturn { store.clear() }
+    }
+
+    private var launchAtLogin: Bool { SMAppService.mainApp.status == .enabled }
+
+    private func toggleLaunchAtLogin() {
+        do {
+            if launchAtLogin { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
+        } catch {
+            alert("Couldn't change Launch at Login: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: Permissions
+
+    private func promptForAccessibilityOnce() {
+        let key = "didPromptAccessibility"
+        guard !UserDefaults.standard.bool(forKey: key), !SystemAccessibility().isTrusted(prompt: false) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        alert("Pasternak needs Accessibility access to paste into other apps. You can grant it in System Settings › Privacy & Security › Accessibility.")
+        _ = SystemAccessibility().isTrusted(prompt: true)
+    }
+
+    private func alert(_ text: String) {
+        let a = NSAlert()
+        a.messageText = text
+        NSApp.activate()
+        a.runModal()
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let open = NSMenuItem(title: "Open Pasternak", action: #selector(openPanel), keyEquivalent: "v")
+        open.keyEquivalentModifierMask = [.control, .shift]
+        let pause = NSMenuItem(title: "Pause Capturing", action: #selector(pauseClicked), keyEquivalent: "")
+        pause.state = monitor.isPaused ? .on : .off
+        let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")
+        login.state = launchAtLogin ? .on : .off
+        for item in [open, .separator(), pause,
+                     NSMenuItem(title: "Clear History…", action: #selector(clearClicked), keyEquivalent: ""),
+                     login, .separator(),
+                     NSMenuItem(title: "Quit Pasternak", action: #selector(quitClicked), keyEquivalent: "q")] {
+            item.target = self
+            menu.addItem(item)
+        }
+    }
+
+    @objc private func openPanel() { panel.show() }
+    @objc private func pauseClicked() { togglePause() }
+    @objc private func clearClicked() { confirmClear() }
+    @objc private func loginClicked() { toggleLaunchAtLogin() }
+    @objc private func quitClicked() { NSApp.terminate(nil) }
+}

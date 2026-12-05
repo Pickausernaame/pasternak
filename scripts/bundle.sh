@@ -1,0 +1,22 @@
+#!/bin/bash
+# Builds Pasternak.app into ./build and signs it.
+# Set PASTERNAK_SIGN_IDENTITY to your "Apple Development: …" identity
+# (see: security find-identity -v -p codesigning) for a stable signature.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+swift build -c release
+BIN="$(swift build -c release --show-bin-path)/Pasternak"
+APP=build/Pasternak.app
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/Pasternak"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+
+IDENTITY="${PASTERNAK_SIGN_IDENTITY:--}"
+if [ "$IDENTITY" = "-" ]; then
+    echo "warning: ad-hoc signing; macOS will re-ask for Keychain and Accessibility access after every rebuild." >&2
+fi
+codesign --force --options runtime -s "$IDENTITY" "$APP"
+echo "Built $APP"
