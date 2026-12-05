@@ -72,9 +72,10 @@ struct RibbonView: View {
                             .onTapGesture { model.select(index) }
                     }
                 }
-                .padding(.vertical, 8)
-                .padding(.horizontal, 4)
+                .padding(.vertical, 14)
+                .padding(.horizontal, 6)
             }
+            .scrollClipDisabled()  // the lifted card and its shadow may extend past the scroll bounds
             .onChange(of: model.selectedItem?.id) { _, id in
                 guard let id else { return }
                 withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(id, anchor: .center) }

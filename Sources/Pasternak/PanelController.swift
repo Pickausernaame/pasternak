@@ -18,7 +18,7 @@ final class KeyablePanel: NSPanel {
 
 @MainActor
 final class PanelController {
-    static let height: CGFloat = 250
+    static let height: CGFloat = 276
     static let margin: CGFloat = 12
 
     private let store: HistoryStore
