@@ -49,12 +49,13 @@ public enum SecretDetector {
         if let newline = value.firstIndex(where: \.isNewline) {
             let first = value[..<newline]
             if first.hasPrefix("-----BEGIN") { return first + " " + stars }
-            // A `.env` block: every variable name, no values.
+            // A `.env` block: names stay, values are hidden only where they look secret.
             let lines = value.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty && !$0.hasPrefix("#") }
-            let names = lines.compactMap { assignment(String($0))?.name }
-            return detected != nil && !names.isEmpty && names.count == lines.count
-                ? names.map { $0 + stars }.joined(separator: "\n") : stars
+            let pairs = lines.compactMap { assignment($0) }
+            guard detected != nil, !pairs.isEmpty, pairs.count == lines.count else { return stars }
+            return pairs.map { isSecretAssignment($0) ? $0.name + stars : $0.name + $0.value }
+                .joined(separator: "\n")
         }
         // `NAME=value`: the name is not secret, only the value is masked.
         if detected != nil, let a = assignment(value) {
@@ -75,6 +76,16 @@ public enum SecretDetector {
 
     private static let assignmentPattern = try! NSRegularExpression(
         pattern: #"^\s*((?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*(?::=|=|:)\s*)(\S.*)$"#)
+
+    private static let secretName = try! NSRegularExpression(
+        pattern: #"(?i)key|secret|token|pass|pwd|auth|credential|private|cert|salt|dsn|cookie|session"#)
+    private static let urlCredentials = try! NSRegularExpression(pattern: #"://[^/\s:@]+:[^/\s@]+@"#)
+
+    /// One line of a `.env` block: secret if the name says so, the value carries credentials, or the detector fires.
+    private static func isSecretAssignment(_ a: (name: String, value: String)) -> Bool {
+        matches(secretName, a.name) || matches(urlCredentials, a.value)
+            || detect(a.name + a.value) != nil || detect(a.value) != nil
+    }
 
     /// Splits `NAME=value` / `NAME: value` / `export NAME=value` into the visible name part and the value.
     private static func assignment(_ line: String) -> (name: String, value: String)? {

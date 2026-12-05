@@ -66,4 +66,24 @@ struct SecretDetectorTests {
         #expect(SecretDetector.mask("API_KEY=sk_live_abc123XYZ\n\n# db\nexport DB_PASSWORD=Vf6Jt1Rq8Mz3", reason: generic)
                 == "API_KEY=*****\nexport DB_PASSWORD=*****")
     }
+
+    @Test func envBlockHidesOnlySecretValues() {
+        let block = """
+        # app
+        APP_NAME=pasternak-demo
+        DEBUG=true
+        OPENAI_API_KEY=Zx81kQp2Lm4Nv7Rt9Wb3Yc6
+        DB_URL=postgres://admin:p4ssw0rd@db.local/app
+        SESSION=Ck9Vm2Qx7Tr4Ln8Pz5Wb3Fh
+        PASSPHRASE=correct horse battery
+        """
+        #expect(SecretDetector.mask(block, reason: .detected("generic-api-key")) == """
+        APP_NAME=pasternak-demo
+        DEBUG=true
+        OPENAI_API_KEY=*****
+        DB_URL=*****
+        SESSION=*****
+        PASSPHRASE=*****
+        """)
+    }
 }

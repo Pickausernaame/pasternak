@@ -53,7 +53,7 @@ struct CardView: View {
         if item.isSecret {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: reveal ? "lock.open.fill" : "lock.fill").foregroundStyle(.secondary)
-                Text(reveal ? (item.plainText ?? "") : SecretDetector.mask(item.plainText ?? "", reason: item.secretReason))
+                Text(reveal ? (item.plainText ?? "") : Self.clipped(SecretDetector.mask(item.plainText ?? "", reason: item.secretReason)))
                     .font(.system(size: 12, design: .monospaced))
                     .lineLimit(5)
                 if !reveal { Text("Hold ⌥ to show").font(.system(size: 11)).foregroundStyle(.tertiary) }
@@ -101,6 +101,13 @@ struct CardView: View {
         }
         .font(.system(size: 11))
         .foregroundStyle(.tertiary)
+    }
+
+    /// First lines of a masked `.env` block plus how many did not fit.
+    private static func clipped(_ text: String, maxLines: Int = 4) -> String {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        guard lines.count > maxLines else { return text }
+        return lines.prefix(maxLines - 1).joined(separator: "\n") + "\n+\(lines.count - maxLines + 1) more"
     }
 
     private var footerLabel: String {
