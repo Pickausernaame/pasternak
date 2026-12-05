@@ -30,7 +30,7 @@
 
 ### Task 1: SecretDetector
 **Files:** Create `Sources/PasternakCore/Secrets/SecretRules.swift`, `Sources/PasternakCore/Secrets/SecretDetector.swift`, `THIRD_PARTY_NOTICES.md`; Test `Tests/PasternakCoreTests/SecretDetectorTests.swift`.
-**Produces:** `struct SecretMatch: Equatable { var rule: String; var secretRange: Range<String.Index> }`; `enum SecretDetector { static func detect(_ text: String) -> SecretMatch? }` (порядок: провайдеры → generic KEY=value → энтропия; правила по спеке); `static func mask(_ value: String) -> String` (`••••••••` + последние 4, если длина ≥ 8, иначе только точки).
+**Produces:** `struct SecretMatch: Equatable { var rule: String; var secretRange: Range<String.Index> }`; `enum SecretDetector { static func detect(_ text: String) -> SecretMatch? }` (порядок: провайдеры → generic KEY=value → энтропия; правила по спеке); `static func mask(_ value: String) -> String` (формат из спеки: `sbx-*****ew`).
 - [ ] Тесты: `testDetectsProviderKeys` (GitHub `ghp_`+36, AWS `AKIA…`, Anthropic, PEM private key, `.env` строка `API_KEY=...`, случайный 40-символьный токен), `testDetectorIgnoresNonSecrets` (английский текст, Swift-код, URL, путь, UUID, SHA-1, MD5, camelCase идентификатор), `testMask`.
 - [ ] RED → реализация → GREEN → commit `feat: secret detector (gitleaks rules)`.
 
