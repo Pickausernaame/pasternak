@@ -12,6 +12,24 @@ public struct StaticKeyProvider: KeyProvider {
     public func key() throws -> SymmetricKey { SymmetricKey(data: bytes) }
 }
 
+/// Fetches the key once and keeps it in memory, so the keychain is not queried on every save.
+public final class CachedKeyProvider: KeyProvider, @unchecked Sendable {
+    private let inner: KeyProvider
+    private let lock = NSLock()
+    private var cached: Data?
+
+    public init(_ inner: KeyProvider) { self.inner = inner }
+
+    public func key() throws -> SymmetricKey {
+        try lock.withLock {
+            if let cached { return SymmetricKey(data: cached) }
+            let key = try inner.key()
+            cached = key.withUnsafeBytes { Data($0) }
+            return key
+        }
+    }
+}
+
 /// 256-bit key stored as a generic password in the login keychain; created on first use.
 public struct KeychainKeyProvider: KeyProvider {
     public struct KeychainError: Error { public let status: OSStatus }

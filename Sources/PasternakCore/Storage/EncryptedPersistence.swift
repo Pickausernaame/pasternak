@@ -21,6 +21,8 @@ public enum LoadResult: Equatable, Sendable {
     case loaded([ClipItem])
     case empty
     case recoveredFromCorruption(movedTo: URL)
+    /// The keychain key could not be obtained (e.g. access denied). The file is left untouched.
+    case keyUnavailable
 }
 
 /// Stores the history list as one AES-GCM sealed JSON file.
@@ -35,9 +37,10 @@ public final class EncryptedPersistence: Sendable {
     }
 
     public func load() -> LoadResult {
-        guard let sealed = try? Data(contentsOf: file) else { return .empty }
+        guard FileManager.default.fileExists(atPath: file.path) else { return .empty }
+        guard (try? keys.key()) != nil else { return .keyUnavailable }
         do {
-            let json = try Sealing.open(sealed, with: keys)
+            let json = try Sealing.open(try Data(contentsOf: file), with: keys)
             return .loaded(try JSONDecoder().decode([ClipItem].self, from: json))
         } catch {
             let aside = directory.appendingPathComponent("history.corrupt-\(Int(Date().timeIntervalSince1970)).sealed")
@@ -49,6 +52,31 @@ public final class EncryptedPersistence: Sendable {
     public func save(_ items: [ClipItem]) throws {
         let json = try JSONEncoder().encode(items)
         try Sealing.writeAtomically(try Sealing.seal(json, with: keys), to: file)
+    }
+}
+
+/// Serializes saves on one queue so an older snapshot can never overwrite a newer one.
+public final class HistorySaver: @unchecked Sendable {
+    private let persistence: EncryptedPersistence
+    private let queue = DispatchQueue(label: "local.pasternak.save", qos: .utility)
+    private let onError: @Sendable (Error) -> Void
+
+    public init(persistence: EncryptedPersistence, onError: @escaping @Sendable (Error) -> Void) {
+        self.persistence = persistence
+        self.onError = onError
+    }
+
+    public func save(_ items: [ClipItem]) {
+        queue.async { [persistence, onError] in
+            do { try persistence.save(items) } catch { onError(error) }
+        }
+    }
+
+    /// Waits for pending saves, then writes `items` (used at quit).
+    public func saveAndWait(_ items: [ClipItem]) {
+        queue.sync {
+            do { try persistence.save(items) } catch { onError(error) }
+        }
     }
 }
 
@@ -76,5 +104,14 @@ public final class EncryptedBlobStore: BlobStore {
 
     public func remove(_ id: UUID) {
         try? FileManager.default.removeItem(at: url(id))
+    }
+
+    /// Deletes blob files not referenced by the loaded history (left over after a crash or recovery).
+    public func removeAll(except keep: Set<UUID>) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        for file in files {
+            let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent)
+            if id.map({ !keep.contains($0) }) ?? true { try? FileManager.default.removeItem(at: file) }
+        }
     }
 }

@@ -102,13 +102,23 @@ final class PanelController {
             if item.missingFiles { NSSound.beep(); return }
             hide()
             Task {
-                let result = await paster.paste(item, plainText: plain)
-                if result == .copiedOnly { showAccessibilityHint() }
+                switch await paster.paste(item, plainText: plain) {
+                case .copiedOnly: showAccessibilityHintOnce()
+                case .failed, .fileMissing: NSSound.beep()
+                case .pasted: break
+                }
             }
         }
     }
 
-    private func showAccessibilityHint() {
+    private var didShowAccessibilityHint = false
+
+    /// Shown once per session; afterwards focus goes back to the app the user was in.
+    private func showAccessibilityHintOnce() {
+        guard !didShowAccessibilityHint else { return }
+        didShowAccessibilityHint = true
+        let previous = NSWorkspace.shared.frontmostApplication
+        defer { previous?.activate() }
         let alert = NSAlert()
         alert.messageText = "Copied. Grant Accessibility to paste automatically."
         alert.informativeText = "System Settings › Privacy & Security › Accessibility › Pasternak."

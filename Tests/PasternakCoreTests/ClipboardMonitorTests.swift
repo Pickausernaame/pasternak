@@ -5,7 +5,8 @@ import Testing
 final class FakeReader: PasteboardReading {
     var changeCount = 0
     var current = PasteboardSnapshot(items: [])
-    func snapshot() -> PasteboardSnapshot { current }
+    var snapshotCalls = 0
+    func snapshot() -> PasteboardSnapshot { snapshotCalls += 1; return current }
     func copy(_ s: PasteboardSnapshot) { current = s; changeCount += 1 }
 }
 

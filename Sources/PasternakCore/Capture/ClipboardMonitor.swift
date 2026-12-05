@@ -29,13 +29,21 @@ public final class SystemPasteboardReader: PasteboardReading {
         if !allTypes.isDisjoint(with: markers) {
             return PasteboardSnapshot(items: [Dictionary(uniqueKeysWithValues: allTypes.map { ($0, Data()) })])
         }
-        return PasteboardSnapshot(items: items.map { item in
+        // Stop reading once the size limit is exceeded; the filter then rejects it as too large.
+        var total = 0
+        var result: [[String: Data]] = []
+        for item in items {
             var dict: [String: Data] = [:]
-            for type in item.types where !Self.isSkipped(type.rawValue) {
-                if let data = item.data(forType: type) { dict[type.rawValue] = data }
+            for type in item.types where !Self.isSkipped(type.rawValue) && total <= CaptureFilter.maxBytes {
+                if let data = item.data(forType: type) {
+                    dict[type.rawValue] = data
+                    total += data.count
+                }
             }
-            return dict
-        })
+            result.append(dict)
+            if total > CaptureFilter.maxBytes { break }
+        }
+        return PasteboardSnapshot(items: result)
     }
 }
 
@@ -78,9 +86,11 @@ public final class ClipboardMonitor {
         guard count != lastChange else { return }
         lastChange = count
         guard !isPaused else { return }
+        let source = apps.current()
+        // Never read data copied from a password manager.
+        if let id = source.bundleID, CaptureFilter.deniedBundleIDs.contains(id) { return }
         let snapshot = reader.snapshot()
         guard reader.changeCount == count else { return }  // changed while reading; next poll picks it up
-        let source = apps.current()
         guard filter.decide(snapshot, source: source) == .accept,
               let item = Classifier.classify(snapshot, source: source, now: now()) else { return }
         store.add(item)

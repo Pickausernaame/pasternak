@@ -9,7 +9,7 @@ let log = Logger(subsystem: "local.pasternak.app", category: "app")
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var store: HistoryStore!
-    private var persistence: EncryptedPersistence!
+    private var saver: HistorySaver?
     private var monitor: ClipboardMonitor!
     private var paster: Paster!
     private var panel: PanelController!
@@ -20,19 +20,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Pasternak", isDirectory: true)
-        let keys = KeychainKeyProvider()
-        persistence = EncryptedPersistence(directory: dir, keys: keys)
+        let keys = CachedKeyProvider(KeychainKeyProvider())
+        let persistence = EncryptedPersistence(directory: dir, keys: keys)
+        let blobs = EncryptedBlobStore(directory: dir, keys: keys)
 
         var initial: [ClipItem] = []
+        var canSave = true
         switch persistence.load() {
         case .loaded(let items): initial = items
         case .empty: break
         case .recoveredFromCorruption(let movedTo):
             log.error("History unreadable, moved to \(movedTo.path, privacy: .public)")
             alert("History could not be read and was moved aside. Starting fresh.")
+        case .keyUnavailable:
+            canSave = false
+            alert("Pasternak couldn't access its encryption key in Keychain. History won't be saved this session. Quit and reopen Pasternak, then allow Keychain access.")
+        }
+        if canSave {
+            blobs.removeAll(except: Set(initial.flatMap(\.representations).compactMap(\.blobID)))
+            saver = HistorySaver(persistence: persistence) { error in
+                log.error("Save failed: \(error, privacy: .public)")
+            }
         }
 
-        store = HistoryStore(items: initial, blobs: EncryptedBlobStore(directory: dir, keys: keys))
+        store = HistoryStore(items: initial, blobs: blobs)
         store.prune()
         store.onChange = { [weak self] in self?.scheduleSave() }
 
@@ -49,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         saveTask?.cancel()
-        saveNow(waitUntilDone: true)
+        saver?.saveAndWait(store.items)
     }
 
     // MARK: Saving
@@ -59,20 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            self?.saveNow()
-        }
-    }
-
-    /// Encrypts and writes off the main thread; the item list is a Sendable value copy.
-    private func saveNow(waitUntilDone: Bool = false) {
-        let items = store.items
-        let persistence = persistence!
-        if waitUntilDone {
-            do { try persistence.save(items) } catch { log.error("Save failed: \(error, privacy: .public)") }
-            return
-        }
-        Task.detached(priority: .utility) {
-            do { try persistence.save(items) } catch { log.error("Save failed: \(error, privacy: .public)") }
+            guard let self else { return }
+            self.saver?.save(self.store.items)
         }
     }
 

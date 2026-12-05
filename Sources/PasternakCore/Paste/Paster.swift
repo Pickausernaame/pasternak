@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 
-public enum PasteResult: Equatable, Sendable { case pasted, copiedOnly, fileMissing }
+public enum PasteResult: Equatable, Sendable { case pasted, copiedOnly, fileMissing, failed }
 
 public protocol AccessibilityChecking {
     func isTrusted(prompt: Bool) -> Bool
@@ -71,7 +71,7 @@ public final class Paster {
 
     public func paste(_ item: ClipItem, plainText: Bool) async -> PasteResult {
         if item.missingFiles { return .fileMissing }
-        do { try write(item, plainText: plainText) } catch { return .copiedOnly }
+        do { try write(item, plainText: plainText) } catch { return .failed }
         store.touch(id: item.id)
         guard ax.isTrusted(prompt: false) else { return .copiedOnly }
         keys.sendCommandV()
