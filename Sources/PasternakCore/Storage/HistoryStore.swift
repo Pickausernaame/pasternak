@@ -12,8 +12,9 @@ public final class HistoryStore {
     @ObservationIgnored public var onChange: (() -> Void)?
 
     @ObservationIgnored private let blobs: BlobStore
-    @ObservationIgnored private let maxItems: Int
-    @ObservationIgnored private let maxAge: TimeInterval
+    /// Limits for unpinned items (Settings › History); call `prune()` after changing them.
+    @ObservationIgnored public var maxItems: Int
+    @ObservationIgnored public var maxAge: TimeInterval
     @ObservationIgnored private let now: () -> Date
 
     public init(items: [ClipItem], secretOverrides: [String: Bool] = [:], blobs: BlobStore, maxItems: Int = 1000,

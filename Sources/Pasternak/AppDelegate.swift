@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var paster: Paster!
     private var panel: PanelController!
     private var hotKey: HotKey?
+    private var screenshotKeys: [HotKey] = []
+    private var screenshots: ScreenshotController!
     private var statusItem: NSStatusItem!
     private var saveTask: Task<Void, Never>?
     private var socketServer: SocketServer?
@@ -56,7 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        store = HistoryStore(items: initial.items, secretOverrides: initial.secretOverrides, blobs: blobs)
+        store = HistoryStore(items: initial.items, secretOverrides: initial.secretOverrides, blobs: blobs,
+                             maxItems: Prefs.maxItems, maxAge: Prefs.maxAge)
         store.prune()
         if !initial.didRescan { store.rescanForSecrets() }
         didRescan = true
@@ -72,6 +75,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.recognizePendingImages()
         }
         recognizePendingImages()  // images saved before OCR existed
+        NotificationCenter.default.addObserver(forName: .historyLimitsChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let store = self?.store else { return }
+                store.maxItems = Prefs.maxItems
+                store.maxAge = Prefs.maxAge
+                store.prune()
+            }
+        }
+        screenshots = ScreenshotController(store: store) { [weak self] in self?.recognizePendingImages() }
         monitor.start()
 
         paster = Paster(store: store)
@@ -90,6 +102,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         socketServer?.start()
         panel = PanelController(store: store, paster: paster, menu: makeMenuActions())
         hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in self?.panel.toggle() }
+        screenshotKeys = [
+            HotKey(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.area) },
+            HotKey(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.window) },
+            HotKey(keyCode: kVK_ANSI_3, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.fullScreen) },
+        ]
 
         log.notice("Launch: hotkey done, status item next")
         setUpStatusItem()
@@ -233,7 +250,15 @@ extension AppDelegate: NSMenuDelegate {
         let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")
         login.state = launchAtLogin ? .on : .off
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(settingsClicked), keyEquivalent: ",")
-        for item in [open, .separator(), pause,
+        let shots: [(String, String, Selector)] = [("Capture Area", "1", #selector(captureArea)),
+                                                   ("Capture Window", "2", #selector(captureWindow)),
+                                                   ("Capture Screen", "3", #selector(captureScreen))]
+        let shotItems = shots.map { title, key, action in
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = [.option, .shift]
+            return item
+        }
+        for item in [open, .separator()] + shotItems + [.separator(), pause,
                      NSMenuItem(title: "Clear History…", action: #selector(clearClicked), keyEquivalent: ""),
                      login, settingsItem, .separator(),
                      NSMenuItem(title: "Quit Pasternak", action: #selector(quitClicked), keyEquivalent: "q")] {
@@ -243,6 +268,9 @@ extension AppDelegate: NSMenuDelegate {
     }
 
     @objc private func openPanel() { panel.show() }
+    @objc private func captureArea() { screenshots?.start(.area) }
+    @objc private func captureWindow() { screenshots?.start(.window) }
+    @objc private func captureScreen() { screenshots?.start(.fullScreen) }
     @objc private func pauseClicked() { togglePause() }
     @objc private func clearClicked() { confirmClear() }
     @objc private func loginClicked() { toggleLaunchAtLogin() }

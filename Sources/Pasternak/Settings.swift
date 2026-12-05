@@ -8,6 +8,17 @@ enum Prefs {
     static let pasteSound = "pasteSound"
     static let confirmSecretReveal = "confirmSecretReveal"
     static let ignoredApps = "ignoredApps"  // [bundle id]
+    static let historyMaxItems = "historyMaxItems"  // 0 = unlimited
+    static let historyMaxDays = "historyMaxDays"    // 0 = forever
+
+    static var maxItems: Int {
+        let n = UserDefaults.standard.integer(forKey: historyMaxItems)
+        return n > 0 ? n : .max
+    }
+    static var maxAge: TimeInterval {
+        let days = UserDefaults.standard.integer(forKey: historyMaxDays)
+        return days > 0 ? TimeInterval(days) * 24 * 3600 : .infinity
+    }
 
     static var ignoredBundleIDs: Set<String> {
         Set(UserDefaults.standard.stringArray(forKey: ignoredApps) ?? [])
@@ -18,6 +29,7 @@ enum Prefs {
             soundOnCopy: false, copySound: "Tink",
             soundOnPaste: false, pasteSound: "Pop",
             confirmSecretReveal: false,
+            historyMaxItems: 1000, historyMaxDays: 30,
         ])
     }
 

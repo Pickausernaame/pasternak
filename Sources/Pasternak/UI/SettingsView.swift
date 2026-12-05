@@ -9,6 +9,8 @@ struct SettingsView: View {
     @AppStorage(Prefs.confirmSecretReveal) private var confirmReveal = false
     @State private var ignored: [String] = UserDefaults.standard.stringArray(forKey: Prefs.ignoredApps) ?? []
     @State private var ignoredSelection: String?
+    @AppStorage(Prefs.historyMaxItems) private var maxItems = 1000
+    @AppStorage(Prefs.historyMaxDays) private var maxDays = 30
     @State private var launchAtLogin: Bool
     @State private var cliInstalled = CLIInstaller.isInstalled
     @State private var cliError: String?
@@ -29,6 +31,23 @@ struct SettingsView: View {
                         if !setLaunchAtLogin(on) { launchAtLogin = !on }
                     }
             }
+            Section("History") {
+                Picker("Keep up to", selection: $maxItems) {
+                    ForEach([200, 500, 1000, 2000, 5000, 10000], id: \.self) { Text("\($0) items").tag($0) }
+                    Text("Unlimited").tag(0)
+                }
+                Picker("Delete items older than", selection: $maxDays) {
+                    Text("1 day").tag(1)
+                    Text("7 days").tag(7)
+                    Text("30 days").tag(30)
+                    Text("90 days").tag(90)
+                    Text("1 year").tag(365)
+                    Text("Never").tag(0)
+                }
+                Text("Pinned items are always kept.").font(.caption).foregroundStyle(.secondary)
+            }
+            .onChange(of: maxItems) { NotificationCenter.default.post(name: .historyLimitsChanged, object: nil) }
+            .onChange(of: maxDays) { NotificationCenter.default.post(name: .historyLimitsChanged, object: nil) }
             Section("Ignored Apps") {
                 List(selection: $ignoredSelection) {
                     ForEach(ignored, id: \.self) { id in
@@ -166,4 +185,5 @@ final class SettingsWindowController {
 
 extension Notification.Name {
     static let ignoredAppsChanged = Notification.Name("PasternakIgnoredAppsChanged")
+    static let historyLimitsChanged = Notification.Name("PasternakHistoryLimitsChanged")
 }
