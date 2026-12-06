@@ -47,6 +47,12 @@ Three SwiftPM targets (`Package.swift`):
 - `SocketServer.swift`: serves `AIService` on `~/Library/Application Support/Pasternak/pasternak.sock` (0600, same uid only).
 - `HotKey.swift`: Carbon global hotkeys.
 
+### Other
+- `skills/pasternak/SKILL.md`: a Claude Code skill for *using* Pasternak's MCP tools (not for developing it).
+  Update it when tools or their arguments change.
+- `docs/assets/`: README images, rendered from the real views with made-up data:
+  `swift build && .build/debug/Pasternak --render-assets docs/assets` (`AssetRenderer.swift`, debug builds only).
+
 ## Data on disk
 `~/Library/Application Support/Pasternak/`: `history.sealed`, `blobs/*.sealed`, `pasternak.sock`.
 Key: Keychain generic password, service `local.pasternak.app`, account `history-key`.

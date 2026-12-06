@@ -175,6 +175,15 @@ command, so the value goes straight from Pasternak to the command. `pasternak ge
 Images whose text contains a secret are not shared. When an agent takes a screenshot you always see the thumbnail,
 and apps on your ignored list are never captured.
 
+### Agent skill
+
+[`skills/pasternak`](skills/pasternak/SKILL.md) teaches Claude Code when and how to use these tools:
+finding "what I just copied", using secrets without seeing them, and annotating precisely. Install it with:
+
+```bash
+mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
+```
+
 ## Privacy and security
 
 - Everything lives in `~/Library/Application Support/Pasternak/`, encrypted with AES-GCM.
