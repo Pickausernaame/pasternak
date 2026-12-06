@@ -7,6 +7,8 @@
 **The AI-native clipboard and screenshot tool for macOS.**<br>
 Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
 
+**[pasternak.app](https://pasternak.app)** · [Download](https://github.com/Pickausernaame/pasternak/releases/latest)
+
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-Sparkle_only-brightgreen)
@@ -240,7 +242,7 @@ mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
   The key is in your login Keychain and never leaves your Mac.
 - Pasternak makes one kind of network request, and only if you allow it: once a day it checks for a new version
   (Sparkle asks on the second launch; **Settings › General › Updates** turns it off). It downloads
-  `appcast.xml` from pasternak.app (served by Cloudflare) and, when you choose to update, the signed DMG from
+  `appcast.xml` from [pasternak.app](https://pasternak.app) (served by Cloudflare) and, when you choose to update, the signed DMG from
   GitHub Releases. Nothing about you or your clipboard is sent; those servers see your IP address.
   No cloud sync, no analytics.
 - OCR and background removal run on device (Apple Vision).
