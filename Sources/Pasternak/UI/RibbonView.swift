@@ -58,7 +58,7 @@ struct RibbonView: View {
                 UserDefaults.standard.set(model.hideAgentItems, forKey: Prefs.hideAgentItems)
             } label: {
                 // A toggle: highlighted while items added by agents are hidden.
-                Text("Hide AI")
+                Text("Hide AI slop")
                     .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, 12)
                     .frame(height: 30)
