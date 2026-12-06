@@ -16,7 +16,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Pasternak"
 cp "$(dirname "$BIN")/pasternak-cli" "$APP/Contents/MacOS/pasternak-cli"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/AppIcon.icns Resources/MenuBarIcon.svg "$APP/Contents/Resources/"
+cp Resources/MenuBarIcon.svg "$APP/Contents/Resources/"
+# Icon Composer icon -> Assets.car (native macOS 26 rendering) + AppIcon.icns fallback for older macOS.
+xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --app-icon AppIcon \
+    --platform macosx --minimum-deployment-target 14.0 \
+    --output-partial-info-plist "$(mktemp -d)/icon.plist" >/dev/null
 
 IDENTITY="${PASTERNAK_SIGN_IDENTITY:--}"
 if [ "$IDENTITY" = "-" ]; then
