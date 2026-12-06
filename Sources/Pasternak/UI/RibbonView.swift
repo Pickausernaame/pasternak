@@ -13,6 +13,7 @@ struct RibbonView: View {
     let menu: MenuActions
     let onPaste: (ClipItem, Bool) -> Void
     let onImage: (ClipItem, ImageAction) -> Void
+    var onTogglePin: (ClipItem) -> Void = { _ in }
 
     var body: some View {
         let items = model.visibleItems
@@ -96,7 +97,11 @@ struct RibbonView: View {
                             .onTapGesture(count: 2) { onPaste(item, false) }
                             .onTapGesture { model.select(index) }
                             .contextMenu {
+                                Button(item.isPinned ? "Unpin" : "Pin",
+                                       systemImage: item.isPinned ? "pin.slash" : "pin") { onTogglePin(item) }
+                                    .keyboardShortcut("p")
                                 if item.kind == .image {
+                                    Divider()
                                     Button("Edit", systemImage: "pencil.tip.crop.circle") { onImage(item, .edit) }
                                         .keyboardShortcut("e")
                                     Button("Save…", systemImage: "square.and.arrow.down") { onImage(item, .save) }

@@ -171,7 +171,7 @@ In the history panel:
 | ⌘S | Mark or unmark as secret |
 | ⌘E | Edit an image |
 | ⌘⌫ | Delete |
-| Right-click an image | Edit, Save…, Open in Window |
+| Right-click an item | Pin or Unpin; for images also Edit, Save…, Open in Window |
 
 After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.
 After a recording, the thumbnail plays it, copies or saves the MP4, or converts it to a GIF.

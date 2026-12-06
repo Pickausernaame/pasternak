@@ -50,7 +50,8 @@ final class PanelController {
 
         let root = RibbonView(model: model, menu: menu,
                               onPaste: { [weak self] item, plain in self?.perform(.paste(item, plain: plain)) },
-                              onImage: { [weak self] item, action in self?.imageAction(action, item) })
+                              onImage: { [weak self] item, action in self?.imageAction(action, item) },
+                              onTogglePin: { [weak self] item in self?.perform(.togglePin(item.id)) })
         panel.contentView = NSHostingView(rootView: root)
 
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
