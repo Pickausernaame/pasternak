@@ -11,6 +11,15 @@ public protocol ImageTools: AnyObject {
     func annotate(png: Data, marks: [ImageMark]) throws -> Data
     /// A new image item was stored (runs OCR).
     func didAddImage()
+    /// Starts recording (shows the usual indicator); throws `AIError` if not allowed or already recording.
+    func startRecording(app: String?) async throws
+    /// Stops the agent's recording, stores it in history and returns the MP4.
+    func stopRecording() async throws -> URL
+}
+
+public extension ImageTools {
+    func startRecording(app: String?) async throws { throw AIError("Recording is not available") }
+    func stopRecording() async throws -> URL { throw AIError("Recording is not available") }
 }
 
 public struct AIError: Error, CustomStringConvertible {
@@ -84,6 +93,21 @@ public final class AIService {
             } catch {
                 return .error(String(describing: error))
             }
+        case .startRecording(let app):
+            guard let imageTools else { return .error("Recording is not available") }
+            do {
+                try await imageTools.startRecording(app: app)
+                return .message("Recording started; the user sees a red outline and a Stop button. Call stop_recording when done (5 minutes at most).")
+            } catch {
+                return .error(String(describing: error))
+            }
+        case .stopRecording:
+            guard let imageTools else { return .error("Recording is not available") }
+            do {
+                return await recording(try await imageTools.stopRecording())
+            } catch {
+                return .error(String(describing: error))
+            }
         case .annotate(let id, let marks, let agent):
             guard let imageTools else { return .error("Annotation is not available") }
             guard !marks.isEmpty else { return .error("No marks to draw") }
@@ -104,6 +128,15 @@ public final class AIService {
                 }
             }
         }
+    }
+
+    private func recording(_ url: URL) async -> AIResponse {
+        let seconds = await GIFEncoder.duration(ofVideo: url)
+        let frames = await GIFEncoder.stills(fromVideo: url, count: 4, maxSide: 1024)
+        let gifURL = url.deletingPathExtension().appendingPathExtension("gif")
+        let gif = try? await GIFEncoder.gif(fromVideo: url)
+        let gifPath = (try? gif?.write(to: gifURL)) != nil ? gifURL.path : nil
+        return .recording(video: url.path, gif: gifPath, seconds: seconds, frames: frames)
     }
 
     private func add(_ item: ClipItem) -> ClipItem {

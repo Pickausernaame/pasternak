@@ -84,6 +84,10 @@ public final class MCPServer {
             request = .getImage(id: id)
         case "take_screenshot":
             request = .screenshot(app: (args["app"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+        case "start_recording":
+            request = .startRecording(app: (args["app"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+        case "stop_recording":
+            request = .stopRecording
         case "annotate_image":
             guard let id = args["id"] as? String else { return toolError("Missing 'id'") }
             guard let raw = args["marks"], JSONSerialization.isValidJSONObject(raw),
@@ -104,6 +108,14 @@ public final class MCPServer {
                 return toolResult(ItemPayload(item: item, text: text, useInShell: shell))
             case .image(let item, let png, let width, let height):
                 return imageResult(png, about: ImagePayload(item: item, width: width, height: height))
+            case .message(let text):
+                return ["content": [["type": "text", "text": text]], "isError": false]
+            case .recording(let video, let gif, let seconds, let frames):
+                var result = toolResult(RecordingPayload(video: video, gif: gif, seconds: (seconds * 10).rounded() / 10,
+                                                         frames: frames.count))
+                let images: [[String: Any]] = frames.map { ["type": "image", "data": $0.base64EncodedString(), "mimeType": "image/jpeg"] }
+                result["content"] = images + ((result["content"] as? [[String: Any]]) ?? [])
+                return result
             }
         } catch {
             return toolError(String(describing: error))
@@ -118,6 +130,13 @@ public final class MCPServer {
             case item, text
             case useInShell = "use_in_shell"
         }
+    }
+
+    private struct RecordingPayload: Encodable {
+        var video: String
+        var gif: String?
+        var seconds: Double
+        var frames: Int
     }
 
     private struct ImagePayload: Encodable {
@@ -210,6 +229,18 @@ public final class MCPServer {
             "inputSchema": ["type": "object", "properties": [
                 "app": ["type": "string", "description": "App name or bundle id, e.g. Safari. Omit for the whole screen."],
             ]],
+        ],
+        [
+            "name": "start_recording",
+            "description": "Start recording the screen under the pointer, or one app's front window, to MP4 (no audio). For showing the user or a PR what happens, e.g. reproducing a bug. Same permission as take_screenshot (off by default); the user sees a red outline and a Stop button the whole time, and ignored apps are left out. Call stop_recording when done; 5 minutes at most.",
+            "inputSchema": ["type": "object", "properties": [
+                "app": ["type": "string", "description": "App name or bundle id, e.g. Safari. Omit for the whole screen."],
+            ]],
+        ],
+        [
+            "name": "stop_recording",
+            "description": "Stop the recording. Returns 4 stills from it (you can't watch video), the MP4 path and a GIF made from it, ready to attach to an issue or PR. The recording is also added to the user's history.",
+            "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "annotate_image",

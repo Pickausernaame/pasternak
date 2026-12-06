@@ -172,6 +172,7 @@ Settings › AI shows these snippets with your real path, ready to copy.
 | `get_image` | An image item as a picture the agent can look at |
 | `annotate_image` | Draw arrows, boxes, text, numbers or pixelation; saved as a new item |
 | `take_screenshot` | Full screen or one app's window. **Off by default**: turn on in Settings › AI |
+| `start_recording` / `stop_recording` | Record the screen or an app's window to MP4 + GIF; the agent gets 4 stills. Same switch as screenshots |
 
 **Secrets are never returned.** Agents see a mask and a `$(pasternak get <id>)` substitution they can put in a shell
 command, so the value goes straight from Pasternak to the command. `pasternak get` can require Touch ID.

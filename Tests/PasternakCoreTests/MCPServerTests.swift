@@ -19,7 +19,7 @@ struct MCPServerTests {
 
         let list = try object(await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
         let tools = try #require((list["result"] as? [String: Any])?["tools"] as? [[String: Any]])
-        #expect(Set(tools.compactMap { $0["name"] as? String }) == ["list_recent", "search", "get_item", "add_text", "get_image", "take_screenshot", "annotate_image"])
+        #expect(Set(tools.compactMap { $0["name"] as? String }) == ["list_recent", "search", "get_item", "add_text", "get_image", "take_screenshot", "annotate_image", "start_recording", "stop_recording"])
     }
 
     @Test func toolsCallSearch() async throws {
@@ -65,5 +65,18 @@ struct MCPServerTests {
         }
         #expect(plain.hasPrefix("Claude Code #") && plain.count == "Claude Code #".count + 4)  // same tag all session
         #expect(labeled == plain + " · reviewer")
+    }
+
+    /// Models can't watch video: stop_recording must hand back still frames plus the file paths.
+    @Test func stopRecordingReturnsFramesAndPaths() async throws {
+        let server = MCPServer(send: { request in
+            request == .stopRecording ? .recording(video: "/tmp/r.mp4", gif: "/tmp/r.gif", seconds: 3.5, frames: [Data([1]), Data([2])]) : .error("unexpected")
+        })
+        let out = try object(await server.handle(line: #"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"stop_recording","arguments":{}}}"#))
+        let content = try #require((out["result"] as? [String: Any])?["content"] as? [[String: Any]])
+        #expect(content.filter { $0["type"] as? String == "image" }.count == 2)
+        #expect(content.first?["mimeType"] as? String == "image/jpeg")
+        let text = try #require(content.last?["text"] as? String)
+        #expect(text.contains("/tmp/r.mp4") && text.contains("/tmp/r.gif"))
     }
 }

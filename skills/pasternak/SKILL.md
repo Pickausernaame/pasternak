@@ -33,6 +33,14 @@ a substitution such as `$(pasternak get 1a2b3c4d)`.
   and then use `list_recent`. Don't take screenshots the user didn't ask for: they see a thumbnail each time.
 - Screenshots and annotations go to history, not the clipboard. Use `add_text` only for text.
 
+## Recording
+For showing what happens over time (reproducing a bug, a short demo for a PR):
+1. `start_recording {app?}` (same permission as screenshots). The user sees a red outline and a Stop button.
+2. Do the steps, or ask the user to; keep it short (5 minutes at most, a few seconds is usually best).
+3. `stop_recording` returns 4 stills (look at them to confirm it captured the right thing), `video` (MP4 path),
+   `gif` (path) and `seconds`. If the user already pressed Stop, you still get that recording.
+4. Attach the GIF where video doesn't play (GitHub comments, some chats); otherwise prefer the MP4.
+
 ## Annotating
 `annotate_image {id, marks}` draws on an image and stores the result as a **new** item (the original stays).
 Coordinates are pixels of the picture `get_image`/`take_screenshot` returned, origin top-left.

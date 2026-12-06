@@ -15,6 +15,9 @@ public enum AIRequest: Codable, Equatable, Sendable {
     case screenshot(app: String?)
     /// Draws marks on an image item; coordinates are pixels of the picture `getImage` returned.
     case annotate(id: String, marks: [ImageMark], agent: String? = nil)
+    /// Screen recording for agents: the screen under the pointer, or an app's front window.
+    case startRecording(app: String?)
+    case stopRecording
 }
 
 /// One mark an agent asks to draw. Coordinates: top-left origin, pixels of the returned picture.
@@ -91,6 +94,9 @@ public enum AIResponse: Codable, Equatable, Sendable {
     case error(String)
     /// A picture: PNG bytes and its pixel size (what annotate coordinates refer to).
     case image(ItemSummary, png: Data, width: Int, height: Int)
+    /// A finished recording: file paths plus a few JPEG stills, since models read images, not video.
+    case recording(video: String, gif: String?, seconds: Double, frames: [Data])
+    case message(String)
 }
 
 public enum SocketPaths {

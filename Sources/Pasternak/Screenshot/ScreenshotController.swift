@@ -11,6 +11,8 @@ final class ScreenshotController {
     private let thumbnails = ThumbnailStack()
     private var busy = false
     private var recorder: ScreenRecorder?
+    /// The last finished recording, so an agent's stop_recording still gets it if the user pressed Stop first.
+    private var lastRecording: URL?
     private let indicator = RecordingIndicator()
     var isRecording: Bool { recorder != nil }
 
@@ -48,7 +50,7 @@ final class ScreenshotController {
     }
 
     func start(_ kind: Kind) {
-        if kind == .recording, recorder != nil { return stopRecording() }
+        if kind == .recording, recorder != nil { return userStopsRecording() }
         guard !busy else { return }
         busy = true
         Task {
@@ -148,34 +150,39 @@ final class ScreenshotController {
         let recorder = ScreenRecorder(url: ScreenRecorder.newFileURL())
         try await recorder.start(rect: rect, display: display, window: window, hiddenApps: Prefs.ignoredBundleIDs)
         self.recorder = recorder
-        indicator.show(around: rect) { [weak self] in self?.stopRecording() }
-        let started = Date()
+        lastRecording = nil
+        indicator.show(around: rect) { [weak self] in self?.userStopsRecording() }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(ScreenRecorder.maxDuration))
-            if self?.recorder === recorder, Date().timeIntervalSince(started) >= ScreenRecorder.maxDuration { self?.stopRecording() }
+            if self?.recorder === recorder { self?.userStopsRecording() }
         }
     }
 
-    func stopRecording() {
-        guard let recorder else { return }
-        self.recorder = nil
-        indicator.hide()
+    /// Stop button, ⌥⇧5 again, or the time limit: the file also goes to the clipboard.
+    func userStopsRecording() {
         Task {
-            do {
-                let url = try await recorder.stop()
-                deliverRecording(url)
-            } catch {
+            do { _ = try await finishRecording(copy: true) } catch {
                 log.error("Recording failed: \(error.localizedDescription, privacy: .public)")
                 NSSound.beep()
             }
         }
     }
 
-    /// History (as a file item) + clipboard (the file) + a thumbnail with Copy / Save / GIF.
-    private func deliverRecording(_ url: URL) {
+    private func finishRecording(copy: Bool) async throws -> URL {
+        guard let recorder else { throw AIError("No recording in progress") }
+        self.recorder = nil
+        indicator.hide()
+        let url = try await recorder.stop()
+        lastRecording = url
+        deliverRecording(url, copy: copy)
+        return url
+    }
+
+    /// History (as a file item) + clipboard (the file, unless an agent made it) + a thumbnail with Copy / Save / GIF.
+    private func deliverRecording(_ url: URL, copy: Bool) {
         let snapshot = PasteboardSnapshot(items: [[PBType.fileURL: Data(url.absoluteString.utf8)]])
         if let item = Classifier.classify(snapshot, source: Self.recordingSource, now: Date()) { store.add(item) }
-        copyFileToPasteboard(url)
+        if copy { copyFileToPasteboard(url) }
         Task {
             let poster = await GIFEncoder.poster(ofVideo: url).map { NSImage(cgImage: $0, size: .zero) }
                 ?? NSWorkspace.shared.icon(forFile: url.path)
@@ -206,12 +213,7 @@ final class ScreenshotController {
 /// MCP: agents take screenshots (only if the user allowed it) and draw on images.
 extension ScreenshotController: ImageTools {
     func screenshot(app: String?) async throws -> Data {
-        guard Prefs.bool(Prefs.allowAgentScreenshots) else {
-            throw AIError("The user has not allowed agents to take screenshots (Pasternak Settings › AI). Ask them to turn it on, or to take the screenshot themselves with ⌥⇧1.")
-        }
-        guard CGPreflightScreenCaptureAccess() else {
-            throw AIError("Pasternak has no Screen Recording permission. The user can grant it in System Settings › Privacy & Security.")
-        }
+        try checkAgentCapture()
         guard !busy else { throw AIError("A screenshot is already in progress") }
         busy = true
         defer { busy = false }
@@ -221,19 +223,7 @@ extension ScreenshotController: ImageTools {
         let image: CGImage
         let index: Int
         if let app {
-            let q = app.lowercased()
-            let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-            guard let running = apps.first(where: { $0.localizedName?.lowercased() == q || $0.bundleIdentifier?.lowercased() == q })
-                    ?? apps.first(where: { $0.localizedName?.lowercased().contains(q) == true }) else {
-                throw AIError("No running app called \(app)")
-            }
-            let name = running.localizedName ?? app
-            if let id = running.bundleIdentifier, ignored.contains(id) {
-                throw AIError("\(name) is on the user's ignored list and is never captured")
-            }
-            guard let target = ScreenCapturer.windowTargets().first(where: { $0.pid == running.processIdentifier }) else {
-                throw AIError("\(name) has no window on screen")
-            }
+            let target = try Self.frontWindow(of: app, ignored: ignored)
             index = displays.firstIndex { $0.frame.intersects(target.frame) } ?? 0
             image = try await ScreenCapturer.capture(window: target.id, scale: displays[index].scale)
         } else {
@@ -243,6 +233,53 @@ extension ScreenshotController: ImageTools {
         guard let capture = Self.capture(image, scale: displays[index].scale) else { throw AIError("Could not encode the screenshot") }
         thumbnails.show(capture, on: screens[index])  // the user always sees what an agent captured
         return capture.png
+    }
+
+    /// The front on-screen window of a running app, by name or bundle id; ignored apps are refused.
+    private static func frontWindow(of app: String, ignored: Set<String>) throws -> WindowTarget {
+        let q = app.lowercased()
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        guard let running = apps.first(where: { $0.localizedName?.lowercased() == q || $0.bundleIdentifier?.lowercased() == q })
+                ?? apps.first(where: { $0.localizedName?.lowercased().contains(q) == true }) else {
+            throw AIError("No running app called \(app)")
+        }
+        let name = running.localizedName ?? app
+        if let id = running.bundleIdentifier, ignored.contains(id) {
+            throw AIError("\(name) is on the user's ignored list and is never captured")
+        }
+        guard let target = ScreenCapturer.windowTargets().first(where: { $0.pid == running.processIdentifier }) else {
+            throw AIError("\(name) has no window on screen")
+        }
+        return target
+    }
+
+    private func checkAgentCapture() throws {
+        guard Prefs.bool(Prefs.allowAgentScreenshots) else {
+            throw AIError("The user has not allowed agents to take screenshots or recordings (Pasternak Settings › AI). Ask them to turn it on, or to capture it themselves (⌥⇧1 screenshot, ⌥⇧5 recording).")
+        }
+        guard CGPreflightScreenCaptureAccess() else {
+            throw AIError("Pasternak has no Screen Recording permission. The user can grant it in System Settings › Privacy & Security.")
+        }
+    }
+
+    func startRecording(app: String?) async throws {
+        try checkAgentCapture()
+        guard recorder == nil, !busy else { throw AIError("A recording or screenshot is already in progress") }
+        let displays = NSScreen.screens.map(DisplayInfo.init)
+        if let app {
+            let target = try Self.frontWindow(of: app, ignored: Prefs.ignoredBundleIDs)
+            let i = displays.firstIndex { $0.frame.intersects(target.frame) } ?? 0
+            try await startRecording(rect: target.frame, display: displays[i], window: target.id)
+        } else {
+            let i = displays.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
+            try await startRecording(rect: displays[i].frame, display: displays[i], window: nil)
+        }
+    }
+
+    func stopRecording() async throws -> URL {
+        if recorder == nil, let lastRecording { return lastRecording }  // the user already pressed Stop
+        guard recorder != nil else { throw AIError("No recording in progress (it may have reached the 5-minute limit)") }
+        return try await finishRecording(copy: false)
     }
 
     func annotate(png: Data, marks: [ImageMark]) throws -> Data {

@@ -132,8 +132,8 @@ struct SettingsView: View {
                 copyRow("Other clients (mcpServers JSON)", CLIInstaller.jsonConfig)
             }
             Section {
-                Toggle("Let AI agents take screenshots", isOn: $allowAgentScreenshots)
-                Text("Agents can always see and annotate images already in your history (except ones with secrets). Taking a new screenshot needs this switch; you'll see the usual thumbnail each time, and ignored apps are never captured.")
+                Toggle("Let AI agents take screenshots and recordings", isOn: $allowAgentScreenshots)
+                Text("Agents can always see and annotate images already in your history (except ones with secrets). Taking a new screenshot or recording needs this switch; you'll see the usual thumbnail (and the red outline with a Stop button while recording), and ignored apps are never captured.")
                     .font(.caption).foregroundStyle(.secondary)
             }
     }
