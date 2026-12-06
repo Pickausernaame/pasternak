@@ -42,6 +42,8 @@ struct PanelViewModelTests {
         let ai = AIService(store: store, writeToPasteboard: { _ in }, authorizeReveal: { _ in true })
         _ = await ai.handle(.addText("from codex", agent: "Codex #1a2b"))
         let model = PanelViewModel(store: store)
+        #expect(model.hasAgentItems)  // the filter is only offered when there is something to hide
+        #expect(!PanelViewModel(store: HistoryStore(items: [Fx.item("only mine")], blobs: InMemoryBlobStore())).hasAgentItems)
         #expect(model.visibleItems.count == 2)
         model.hideAgentItems = true
         #expect(model.visibleItems.map(\.plainText) == ["mine"])

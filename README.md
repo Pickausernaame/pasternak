@@ -37,7 +37,7 @@ Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
 <br><b>Search everything</b><br><sub>Fuzzy search over text, links, files and the words inside screenshots.</sub>
 </td>
 <td width="50%" valign="top">
-<img src="docs/assets/agent-filter.gif" alt="The Hide AI button hides the card an AI agent added" width="100%">
+<img src="docs/assets/agent-filter.gif" alt="The Hide AI slop button hides the card an AI agent added" width="100%">
 <br><b>Know what agents added</b><br><sub>Items show the agent and session (“Codex #1a2b”); one click hides them.</sub>
 </td>
 </tr>
@@ -163,7 +163,7 @@ In the history panel:
 | Key | Action |
 |---|---|
 | Type | Search |
-| Hide AI slop (next to search) | Hide or show items added by AI agents |
+| Hide AI slop (next to search) | Hide or show items added by AI agents; appears once an agent has added something |
 | ← → | Move between items |
 | Return / ⇧Return | Paste / paste as plain text |
 | ⌘1…⌘9 | Paste item 1…9 |

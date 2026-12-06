@@ -24,6 +24,9 @@ public final class PanelViewModel {
         didSet { if hideAgentItems != oldValue { selectedIndex = 0 } }
     }
 
+    /// Something in history came from an AI agent, so the "Hide AI slop" filter is worth showing.
+    public var hasAgentItems: Bool { store.items.contains { $0.source.fromAgent } }
+
     public var visibleItems: [ClipItem] {
         let items = store.search(query)
         return hideAgentItems ? items.filter { !$0.source.fromAgent } : items

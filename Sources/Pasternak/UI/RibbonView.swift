@@ -14,11 +14,12 @@ struct RibbonView: View {
     let onPaste: (ClipItem, Bool) -> Void
     let onImage: (ClipItem, ImageAction) -> Void
     var onTogglePin: (ClipItem) -> Void = { _ in }
+    @State private var hoveringHideAI = false
 
     var body: some View {
         let items = model.visibleItems
         VStack(spacing: 12) {
-            header
+            header.zIndex(1)  // the Hide AI slop hint hangs over the cards
             if items.isEmpty {
                 Text(model.query.isEmpty ? "Nothing copied yet" : "No matches")
                     .foregroundStyle(.secondary)
@@ -53,21 +54,41 @@ struct RibbonView: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: 340, minHeight: 30)
             .background(.quaternary.opacity(0.6), in: Capsule())
-            Button {
-                model.hideAgentItems.toggle()
-                UserDefaults.standard.set(model.hideAgentItems, forKey: Prefs.hideAgentItems)
-            } label: {
-                // A toggle: highlighted while items added by agents are hidden.
-                Text("Hide AI slop")
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .foregroundStyle(model.hideAgentItems ? Color.white : Color.primary)
-                    .background(model.hideAgentItems ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)),
-                                in: Capsule())
+            if model.hasAgentItems {
+                Button {
+                    model.hideAgentItems.toggle()
+                    UserDefaults.standard.set(model.hideAgentItems, forKey: Prefs.hideAgentItems)
+                } label: {
+                    // A toggle: highlighted while items added by agents are hidden.
+                    Text("Hide AI slop")
+                        .font(.system(size: 12, weight: .medium))
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .foregroundStyle(model.hideAgentItems ? Color.white : Color.primary)
+                        .background(model.hideAgentItems ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)),
+                                    in: Capsule())
+                }
+                .buttonStyle(.plain)
+                // The panel doesn't activate Pasternak, and AppKit tooltips (.help) only show in the active app.
+                .onHover { hoveringHideAI = $0 }
+                .overlay(alignment: .bottom) {
+                    if hoveringHideAI {
+                        Text(model.hideAgentItems
+                             ? "Showing only what you copied. Click to show items added by AI agents too."
+                             : "Hide items that AI agents added over MCP, such as text and screenshots.")
+                            .font(.system(size: 11))
+                            .fixedSize()
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+                            .offset(y: 32)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.12).delay(hoveringHideAI ? 0.4 : 0), value: hoveringHideAI)
+                .zIndex(1)
             }
-            .buttonStyle(.plain)
-            .help(model.hideAgentItems ? "Show items added by AI agents" : "Hide items added by AI agents")
             Spacer()
             Menu {
                 Button(menu.isPaused() ? "Resume Capturing" : "Pause Capturing", action: menu.togglePause)
