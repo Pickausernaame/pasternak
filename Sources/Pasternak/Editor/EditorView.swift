@@ -12,6 +12,9 @@ struct EditorView: View {
     @State private var noSubject = false
     @State private var hexText = ""
     @FocusState private var textFocused: Bool
+    @FocusState private var canvasFocused: Bool
+    @State private var moved = false
+    @State private var wasSelected = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +52,10 @@ struct EditorView: View {
             .padding(12)
             .background(Color(nsColor: .underPageBackgroundColor))
         }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($canvasFocused)
+        .onAppear { canvasFocused = true }
         .onKeyPress(phases: .down) { press in handleKey(press) }
         .alert("No subject found", isPresented: $noSubject) {} message: {
             Text("Vision couldn't find a person, animal or object to keep.")
@@ -96,7 +103,7 @@ struct EditorView: View {
             }
             Divider().frame(height: 20)
             ForEach(EditorModel.widths.indices, id: \.self) { i in
-                Button { model.widthIndex = i } label: {
+                Button { model.widthIndex = i; model.changeSelected { $0.width = model.strokeWidth } } label: {
                     Capsule().frame(width: 16, height: EditorModel.widths[i]).frame(width: 24, height: 22)
                 }
                 .buttonStyle(.borderless)
@@ -111,6 +118,10 @@ struct EditorView: View {
                 else { Label("Remove Background", systemImage: "person.crop.rectangle.badge.plus") }
             }
             .disabled(model.isRemovingBackground)
+            if model.selectedID != nil {
+                Button { model.deleteSelected() } label: { Image(systemName: "trash") }
+                    .help("Delete selected (⌫)")
+            }
             Spacer()
             Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
                 .keyboardShortcut("z").disabled(!model.canUndo).help("Undo ⌘Z")
@@ -200,11 +211,16 @@ struct EditorView: View {
     private func begin(at p: CGPoint) {
         finishText()
         dragStart = p
-        if model.tool == .select {
-            moving = model.hit(p)
-            model.selectedID = moving?.id
-            if moving != nil { model.checkpoint() }
+        moved = false
+        canvasFocused = true
+        if let target = model.hit(p) {
+            // Clicking an existing annotation with any tool selects it and lets you drag it.
+            wasSelected = model.selectedID == target.id
+            moving = target
+            model.selectedID = target.id
+            model.checkpoint()
         } else {
+            moving = nil
             model.selectedID = nil
         }
     }
@@ -212,9 +228,14 @@ struct EditorView: View {
     private func change(to p: CGPoint, from s: CGPoint) {
         let rect = CGRect(x: min(s.x, p.x), y: min(s.y, p.y), width: abs(p.x - s.x), height: abs(p.y - s.y))
         let w = model.strokeWidth
+        if hypot(p.x - s.x, p.y - s.y) > 2 * model.pixelsPerPoint { moved = true }
+        if let m = moving {
+            model.update(m.moved(by: CGSize(width: p.x - s.x, height: p.y - s.y)))
+            return
+        }
         switch model.tool {
         case .select:
-            if let m = moving { model.update(m.moved(by: CGSize(width: p.x - s.x, height: p.y - s.y))) }
+            break
         case .arrow: draft = Annotation(shape: .arrow(s, p), color: model.color, width: w)
         case .rect: draft = Annotation(shape: .rect(rect), color: model.color, width: w)
         case .blur: draft = Annotation(shape: .blur(rect), color: model.color, width: w)
@@ -224,6 +245,19 @@ struct EditorView: View {
 
     private func end(at p: CGPoint) {
         defer { dragStart = nil; moving = nil }
+        if let m = moving {
+            if !moved {
+                model.dropCheckpoint()  // a plain click moved nothing
+                model.selectedID = m.id
+                // Click an already selected text again to edit its words.
+                if wasSelected, case .text(_, let s) = m.shape {
+                    model.checkpoint()
+                    textValue = s
+                    model.editingTextID = m.id
+                }
+            }
+            return
+        }
         switch model.tool {
         case .select: break
         case .arrow, .rect, .blur:
@@ -255,6 +289,7 @@ struct EditorView: View {
         else { return }
         let text = textValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { model.annotations.remove(at: i) } else { model.annotations[i].shape = .text(p, text) }
+        canvasFocused = true
     }
 
     private func setColor(_ color: NSColor) {
@@ -296,6 +331,7 @@ struct EditorView: View {
         }
         switch press.key {
         case .delete, .deleteForward: model.deleteSelected(); return .handled
+        case .escape: model.selectedID = nil; return .handled
         default: break
         }
         let tools: [Character: EditorModel.Tool] = ["v": .select, "a": .arrow, "r": .rect, "t": .text, "b": .blur, "n": .number]

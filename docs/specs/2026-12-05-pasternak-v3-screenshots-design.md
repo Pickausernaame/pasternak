@@ -50,7 +50,9 @@ Not planned at all (user): screen recording / GIF, cloud upload.
 - **Style (user changed it):** system color picker + hex field (red FF3B30 default), 3 widths.
 - **Text:** on a colored plate or plain letters (toggle shown with the Text tool or a selected text; plain gets a soft halo).
 - **Blur** uses an eye-slash icon: it is for hiding private details.
-- **Editing:** select, move and delete (⌫) annotations; ⌘Z / ⌘⇧Z.
+- **Editing:** click an annotation with any tool to select it (arrows/rectangles are hit near their lines,
+  so drawing inside a rectangle still works); drag to move; ⌫ or the trash button deletes; Esc deselects;
+  color, width and text background apply to the selection; click a selected text again to edit its words; ⌘Z / ⌘⇧Z.
 - **Remove Background:** Vision foreground-instance mask, gives a transparent PNG. Undoable. "No subject found" if empty.
 - **Output:**
   - Save… ⌘S, Done ↩ (copies to history + clipboard and closes). No separate Copy button (user: Done already copies).

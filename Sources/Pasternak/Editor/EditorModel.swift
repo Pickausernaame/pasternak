@@ -91,6 +91,9 @@ final class EditorModel {
         redoStack.removeAll()
     }
 
+    /// Forgets the last checkpoint when nothing changed after it (a click that didn't drag).
+    func dropCheckpoint() { _ = undoStack.popLast() }
+
     func undo() {
         guard let state = undoStack.popLast() else { return }
         redoStack.append((base, annotations))
@@ -112,9 +115,39 @@ final class EditorModel {
         selectedID = nil
     }
 
+    /// Topmost annotation under the point. Arrows and rectangles are hit near their lines only,
+    /// so you can still draw inside a rectangle.
     func hit(_ p: CGPoint) -> Annotation? {
-        let slop = 8 * pixelsPerPoint
-        return annotations.last { $0.bounds.insetBy(dx: -slop, dy: -slop).contains(p) }
+        let slop = 6 * pixelsPerPoint
+        return annotations.last { a in
+            let reach = slop + a.width / 2
+            switch a.shape {
+            case .arrow(let from, let to):
+                return Self.distance(from: p, toSegment: from, to) <= reach + a.width
+            case .rect(let r):
+                return r.insetBy(dx: -reach, dy: -reach).contains(p)
+                    && !r.insetBy(dx: reach, dy: reach).contains(p)
+            case .text, .number, .blur:
+                return a.bounds.insetBy(dx: -slop, dy: -slop).contains(p)
+            }
+        }
+    }
+
+    private static func distance(from p: CGPoint, toSegment a: CGPoint, _ b: CGPoint) -> CGFloat {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let len2 = dx * dx + dy * dy
+        let t = len2 == 0 ? 0 : max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
+        return hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+    }
+
+    var selected: Annotation? { annotations.first { $0.id == selectedID } }
+
+    /// Applies a change to the selected annotation as one undo step.
+    func changeSelected(_ change: (inout Annotation) -> Void) {
+        guard var a = selected else { return }
+        checkpoint()
+        change(&a)
+        update(a)
     }
 
     func update(_ annotation: Annotation) {
