@@ -19,7 +19,15 @@ public final class PanelViewModel {
 
     public init(store: HistoryStore) { self.store = store }
 
-    public var visibleItems: [ClipItem] { store.search(query) }
+    /// Hides items AI agents added (the user's own copies stay).
+    public var hideAgentItems = false {
+        didSet { if hideAgentItems != oldValue { selectedIndex = 0 } }
+    }
+
+    public var visibleItems: [ClipItem] {
+        let items = store.search(query)
+        return hideAgentItems ? items.filter { !$0.source.fromAgent } : items
+    }
 
     public var selectedItem: ClipItem? {
         let items = visibleItems

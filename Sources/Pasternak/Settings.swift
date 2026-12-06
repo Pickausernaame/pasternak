@@ -11,6 +11,7 @@ enum Prefs {
     static let historyMaxItems = "historyMaxItems"  // 0 = unlimited
     static let historyMaxDays = "historyMaxDays"    // 0 = forever
     static let allowAgentScreenshots = "allowAgentScreenshots"  // MCP take_screenshot
+    static let hideAgentItems = "hideAgentItems"  // panel filter next to search
 
     static var maxItems: Int {
         let n = UserDefaults.standard.integer(forKey: historyMaxItems)

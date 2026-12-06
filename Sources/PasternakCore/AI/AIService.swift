@@ -22,10 +22,10 @@ public struct AIError: Error, CustomStringConvertible {
 @MainActor
 public final class AIService {
     public nonisolated static let maxAddBytes = 1024 * 1024
-    static let aiSource = SourceApp(bundleID: nil, name: "AI")
+    static let aiSource = SourceApp(bundleID: nil, name: "AI", isAgent: true)
     static func source(_ agent: String?) -> SourceApp {
         guard let agent = agent?.trimmingCharacters(in: .whitespacesAndNewlines), !agent.isEmpty else { return aiSource }
-        return SourceApp(bundleID: nil, name: String(agent.prefix(60)))
+        return SourceApp(bundleID: nil, name: String(agent.prefix(60)), isAgent: true)
     }
 
     private let store: HistoryStore

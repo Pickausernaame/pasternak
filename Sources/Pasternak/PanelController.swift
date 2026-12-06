@@ -37,6 +37,7 @@ final class PanelController {
         self.store = store
         self.paster = paster
         model = PanelViewModel(store: store)
+        model.hideAgentItems = Prefs.bool(Prefs.hideAgentItems)
         panel = KeyablePanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
                              backing: .buffered, defer: true)
         panel.level = .statusBar

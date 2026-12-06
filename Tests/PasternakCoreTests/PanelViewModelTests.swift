@@ -34,4 +34,16 @@ struct PanelViewModelTests {
         #expect(model.query.isEmpty)
         #expect(model.handle(.escape) == .close)
     }
+
+    /// The user can hide what agents put in the history; their own copies stay.
+    @Test func hideAgentItemsKeepsOnlyUserCopies() async {
+        let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
+        store.add(Fx.item("mine"))
+        let ai = AIService(store: store, writeToPasteboard: { _ in }, authorizeReveal: { _ in true })
+        _ = await ai.handle(.addText("from codex", agent: "Codex #1a2b"))
+        let model = PanelViewModel(store: store)
+        #expect(model.visibleItems.count == 2)
+        model.hideAgentItems = true
+        #expect(model.visibleItems.map(\.plainText) == ["mine"])
+    }
 }

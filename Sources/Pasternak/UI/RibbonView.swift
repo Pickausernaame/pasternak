@@ -52,6 +52,22 @@ struct RibbonView: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: 340, minHeight: 30)
             .background(.quaternary.opacity(0.6), in: Capsule())
+            Button {
+                model.hideAgentItems.toggle()
+                UserDefaults.standard.set(model.hideAgentItems, forKey: Prefs.hideAgentItems)
+            } label: {
+                Image(systemName: "sparkles")
+                    .overlay {
+                        if model.hideAgentItems {  // crossed out: agent items are hidden
+                            Capsule().frame(width: 1.6, height: 19).rotationEffect(.degrees(-45))
+                        }
+                    }
+                    .frame(width: 30, height: 30)
+                    .foregroundStyle(model.hideAgentItems ? Color.accentColor : Color.primary)
+                    .background(.quaternary.opacity(model.hideAgentItems ? 1 : 0.6), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help(model.hideAgentItems ? "Show items added by AI agents" : "Hide items added by AI agents")
             Spacer()
             Menu {
                 Button(menu.isPaused() ? "Resume Capturing" : "Pause Capturing", action: menu.togglePause)

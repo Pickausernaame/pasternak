@@ -12,10 +12,16 @@ public struct PasteboardSnapshot: Equatable, Sendable {
 public struct SourceApp: Codable, Hashable, Sendable {
     public var bundleID: String?
     public var name: String
-    public init(bundleID: String?, name: String) {
+    /// Added by an AI agent over MCP (optional so older history files still decode).
+    public var isAgent: Bool?
+    public init(bundleID: String?, name: String, isAgent: Bool? = nil) {
         self.bundleID = bundleID
         self.name = name
+        self.isAgent = isAgent
     }
+
+    /// Items from before the flag existed were stored with the source name "AI".
+    public var fromAgent: Bool { isAgent == true || (bundleID == nil && name == "AI") }
 }
 
 public enum ClipKind: String, Codable, Sendable {
