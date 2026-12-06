@@ -23,6 +23,10 @@ public struct AIError: Error, CustomStringConvertible {
 public final class AIService {
     public nonisolated static let maxAddBytes = 1024 * 1024
     static let aiSource = SourceApp(bundleID: nil, name: "AI")
+    static func source(_ agent: String?) -> SourceApp {
+        guard let agent = agent?.trimmingCharacters(in: .whitespacesAndNewlines), !agent.isEmpty else { return aiSource }
+        return SourceApp(bundleID: nil, name: String(agent.prefix(60)))
+    }
 
     private let store: HistoryStore
     private let writeToPasteboard: (String) -> Void
@@ -51,11 +55,11 @@ public final class AIService {
                 return .item(summary(item), text: nil, useInShell: "$(pasternak get \(item.shortID))")
             }
             return .item(summary(item), text: value(of: item), useInShell: nil)
-        case .addText(let text):
+        case .addText(let text, let agent):
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .error("Text is empty") }
             guard text.utf8.count <= Self.maxAddBytes else { return .error("Text is larger than 1 MB") }
             let snapshot = PasteboardSnapshot(items: [[PBType.plainText: Data(text.utf8)]])
-            guard let item = Classifier.classify(snapshot, source: Self.aiSource, now: Date()) else {
+            guard let item = Classifier.classify(snapshot, source: Self.source(agent), now: Date()) else {
                 return .error("Text is empty")
             }
             store.add(item)
@@ -80,7 +84,7 @@ public final class AIService {
             } catch {
                 return .error(String(describing: error))
             }
-        case .annotate(let id, let marks):
+        case .annotate(let id, let marks, let agent):
             guard let imageTools else { return .error("Annotation is not available") }
             guard !marks.isEmpty else { return .error("No marks to draw") }
             if let problem = marks.lazy.compactMap(\.problem).first { return .error(problem) }
@@ -91,7 +95,7 @@ public final class AIService {
                     let factor = Self.fitted(png)?.factor ?? 1  // marks are in the scaled picture's pixels
                     let out = try imageTools.annotate(png: png, marks: marks.map { $0.scaled(by: factor) })
                     let snapshot = PasteboardSnapshot(items: [[PBType.png: out]])
-                    guard let item = Classifier.classify(snapshot, source: Self.aiSource, now: Date()) else {
+                    guard let item = Classifier.classify(snapshot, source: Self.source(agent), now: Date()) else {
                         return .error("Could not store the image")
                     }
                     return picture(add(item), out)

@@ -42,12 +42,25 @@ struct MCPServerTests {
         let png = Data([1, 2, 3])
         let mark = ImageMark(type: .arrow, x: 1, y: 2, toX: 30, toY: 40, color: "00FF00")
         let server = MCPServer(send: { request in
-            request == .annotate(id: "img1", marks: [mark]) ? .image(summary, png: png, width: 10, height: 20) : .error("unexpected")
+            guard case .annotate("img1", [mark], _) = request else { return .error("unexpected") }
+            return .image(summary, png: png, width: 10, height: 20)
         })
         let out = try object(await server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"annotate_image","arguments":{"id":"img1","marks":[{"type":"arrow","x":1,"y":2,"to_x":30,"to_y":40,"color":"00FF00"}]}}}"#))
         let content = try #require((out["result"] as? [String: Any])?["content"] as? [[String: Any]])
         #expect(content.first?["type"] as? String == "image")
         #expect(content.first?["data"] as? String == png.base64EncodedString())
         #expect((content.last?["text"] as? String)?.contains("\"width\":10") == true)
+    }
+
+    /// Several agents share one history; each item they add says which client and session wrote it.
+    @Test func addTextIsSignedWithClientAndSession() async throws {
+        var sent: [AIRequest] = []
+        let server = MCPServer(send: { request in sent.append(request); return .error("ok") })
+        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","version":"2"}}}"#)
+        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"hi","label":"reviewer"}}}"#)
+        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"yo"}}}"#)
+        #expect(sent.first == .addText("hi", agent: "Claude Code · reviewer"))
+        guard case .addText(_, let agent?) = sent.last else { Issue.record("expected a signed add_text"); return }
+        #expect(agent.hasPrefix("Claude Code #") && agent.count == "Claude Code #".count + 4)
     }
 }

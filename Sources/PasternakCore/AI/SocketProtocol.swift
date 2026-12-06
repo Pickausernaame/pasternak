@@ -5,7 +5,8 @@ public enum AIRequest: Codable, Equatable, Sendable {
     case list(limit: Int)
     case search(query: String, limit: Int)
     case getItem(id: String)
-    case addText(String)
+    /// `agent` names who wrote it ("Claude Code · reviewer"); shown as the item's source.
+    case addText(String, agent: String? = nil)
     /// Returns the raw value; only `pasternak get` uses this, never the MCP server.
     case reveal(id: String)
     /// An image item as a picture (scaled to fit `AIService.maxImageSide`).
@@ -13,7 +14,7 @@ public enum AIRequest: Codable, Equatable, Sendable {
     /// Full screen under the pointer, or the front window of `app` (name or bundle id).
     case screenshot(app: String?)
     /// Draws marks on an image item; coordinates are pixels of the picture `getImage` returned.
-    case annotate(id: String, marks: [ImageMark])
+    case annotate(id: String, marks: [ImageMark], agent: String? = nil)
 }
 
 /// One mark an agent asks to draw. Coordinates: top-left origin, pixels of the returned picture.
