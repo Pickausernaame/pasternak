@@ -122,6 +122,7 @@ In the history panel:
 | Key | Action |
 |---|---|
 | Type | Search |
+| ✦ button next to search | Hide or show items added by AI agents |
 | ← → | Move between items |
 | Return / ⇧Return | Paste / paste as plain text |
 | ⌘1…⌘9 | Paste item 1…9 |
