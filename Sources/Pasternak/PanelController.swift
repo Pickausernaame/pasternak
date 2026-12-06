@@ -19,6 +19,7 @@ final class KeyablePanel: NSPanel {
 
 @MainActor
 final class PanelController {
+    var onEdit: ((Data) -> Void)?
     static let height: CGFloat = 276
     static let margin: CGFloat = 12
 
@@ -108,6 +109,12 @@ final class PanelController {
         case .delete(let id):
             store.delete(id: id)
             model.select(model.selectedIndex)
+        case .edit(let item):
+            hide()
+            if let rep = item.representations.first(where: { $0.type == PBType.png }),
+               let png = try? store.data(for: rep) {
+                onEdit?(png)
+            }
         case .togglePin(let id):
             if let item = store.items.first(where: { $0.id == id }) { store.setPinned(id: id, !item.isPinned) }
         case .toggleSecret(let id):

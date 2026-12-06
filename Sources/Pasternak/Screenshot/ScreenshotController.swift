@@ -14,6 +14,26 @@ final class ScreenshotController {
     init(store: HistoryStore, didAdd: @escaping () -> Void) {
         self.store = store
         self.didAdd = didAdd
+        thumbnails.onEdit = { [weak self] capture in self?.openEditor(png: capture.png) }
+    }
+
+    /// Opens any PNG (a fresh capture or an image card) in the editor; the result is a new history item.
+    func openEditor(png: Data) {
+        guard let rep = NSBitmapImageRep(data: png), let image = rep.cgImage else { return NSSound.beep() }
+        let scale = rep.size.width > 0 ? max(1, CGFloat(rep.pixelsWide) / rep.size.width) : 1
+        EditorWindow.show(image: image, pixelsPerPoint: scale) { [weak self] png, _ in
+            guard let self else { return }
+            if let item = Screenshot.historyItem(png: png, now: Date()) {
+                store.add(item)
+                didAdd()
+            }
+            let pbItem = NSPasteboardItem()
+            for (type, data) in Screenshot.pasteboardTypes(png: png) {
+                pbItem.setData(data, forType: NSPasteboard.PasteboardType(type))
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([pbItem])
+        }
     }
 
     func start(_ kind: Kind) {

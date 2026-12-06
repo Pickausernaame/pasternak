@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 public enum PanelAction: Equatable, Sendable {
-    case none, close, paste(ClipItem, plain: Bool), delete(UUID), toggleSecret(UUID), togglePin(UUID)
+    case none, close, paste(ClipItem, plain: Bool), delete(UUID), toggleSecret(UUID), togglePin(UUID), edit(ClipItem)
 }
 
 @Observable
@@ -52,6 +52,9 @@ public final class PanelViewModel {
             if let item = selectedItem { return .delete(item.id) }
         case .toggleSecret:
             if let item = selectedItem { return .toggleSecret(item.id) }
+            return .none
+        case .edit:
+            if let item = selectedItem, item.kind == .image { return .edit(item) }
             return .none
         case .togglePin:
             if let item = selectedItem { return .togglePin(item.id) }

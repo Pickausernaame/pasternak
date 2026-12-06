@@ -38,6 +38,7 @@ struct Capture {
 @MainActor
 final class ThumbnailStack {
     private var panels: [NSPanel] = []
+    var onEdit: ((Capture) -> Void)?
     private let width: CGFloat = 240
     private let margin: CGFloat = 16
 
@@ -78,6 +79,9 @@ final class ThumbnailStack {
             if save.runModal() == .OK, let url = save.url {
                 do { try capture.png.write(to: url); close(panel) } catch { NSSound.beep() }
             }
+        case .edit:
+            onEdit?(capture)
+            close(panel)
         case .pin:
             PinWindow.show(capture)
             close(panel)
@@ -109,7 +113,7 @@ private final class ThumbnailPanel: NSPanel {
 }
 
 private struct ThumbnailView: View {
-    enum Action { case copy, save, pin, close, expired }
+    enum Action { case copy, save, edit, pin, close, expired }
     let capture: Capture
     let imageHeight: CGFloat
     let perform: (Action) -> Void
@@ -133,7 +137,7 @@ private struct ThumbnailView: View {
             HStack(spacing: 4) {
                 button("doc.on.doc", "Copy") { perform(.copy) }
                 button("square.and.arrow.down", "Save…") { perform(.save) }
-                button("pencil.tip.crop.circle", "Edit (coming soon)") {}.disabled(true)
+                button("pencil.tip.crop.circle", "Edit") { perform(.edit) }
                 button("pin", "Pin on top") { perform(.pin) }
                 Spacer(minLength: 0)
                 button("xmark", "Close") { perform(.close) }
