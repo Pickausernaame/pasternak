@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasternak — the AI-native clipboard for macOS</title>
+<meta name="description" content="Clipboard history, screenshots and screen recording in one native macOS menu-bar app. Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Pasternak">
+<meta property="og:description" content="The AI-native clipboard and screenshot tool for macOS. Local, encrypted, and ready for AI agents over MCP.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icon-256.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="./"><img src="img/icon-256.png" alt="" width="28" height="28">Pasternak</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#agents">Agents</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/Pickausernaame/pasternak">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero wrap">
+  <img class="hero-icon" src="img/icon-256.png" alt="Pasternak icon" width="96" height="96">
+  <h1>The AI-native clipboard and screenshot tool for&nbsp;macOS.</h1>
+  <p class="lede">Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.</p>
+  <div class="cta">
+    <a class="button" href="https://github.com/Pickausernaame/pasternak/releases/latest">
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2 12.5V14h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download for macOS
+    </a>
+    <a class="button secondary" href="https://github.com/Pickausernaame/pasternak">
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 1.5l1.9 4.1 4.4.5-3.3 3 .9 4.4L8 11.3l-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      Star on GitHub
+    </a>
+  </div>
+  <p class="fine"><a class="oss" href="https://github.com/Pickausernaame/pasternak">Free and open source (MIT)</a> · macOS 26 or later on Apple silicon</p>
+</section>
+
+<figure class="hero-shot">
+  <div class="mac">
+    <div class="mac-lid">
+      <div class="mac-screen">
+        <div class="menubar" aria-hidden="true">
+          <span class="menus"><span class="menu-set m-safari"><span class="menu-app">Safari</span><span>File</span><span>Edit</span><span>View</span><span>History</span><span>Bookmarks</span></span>
+          <span class="menu-set m-mail"><span class="menu-app">Mail</span><span>File</span><span>Edit</span><span>View</span><span>Mailbox</span><span>Message</span></span></span>
+          <span class="menu-right"><img src="img/menubar.svg" alt="" width="18" height="18"><img class="sym" src="img/mac/sym-battery.png" alt=""><img class="sym" src="img/mac/sym-wifi.png" alt=""><img class="sym" src="img/mac/sym-search.png" alt=""><img class="sym" src="img/mac/sym-control.png" alt=""><span>Sun Dec 6&nbsp;&nbsp;9:41</span></span>
+        </div>
+        <div class="desktop" aria-hidden="true">
+          <figure><img src="img/mac/folder.webp" alt=""><figcaption>Projects</figcaption></figure>
+          <figure><img src="img/mac/folder.webp" alt=""><figcaption>Invoices</figcaption></figure>
+          <figure><img class="thumb" src="img/annotate-light.webp" alt=""><figcaption>Screenshot 2026-12-06 at 9.41.07</figcaption></figure>
+          <figure><img src="img/mac/file-txt.webp" alt=""><figcaption>todo.txt</figcaption></figure>
+        </div>
+        <div class="window mail" aria-hidden="true">
+          <div class="window-bar"><i></i><i></i><i></i><span>Pasternak for dinner</span><em class="send"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-8.5 18-2-7.5z" fill="currentColor"/></svg></em></div>
+          <div class="field"><span>To:</span> Anna</div>
+          <div class="field"><span>Subject:</span> Pasternak for dinner</div>
+          <div class="mail-body">
+            <p>Hi Anna,</p>
+            <p>For Friday, a vegetable named like our favourite poet:</p>
+            <p class="pasted"><span>The parsnip (Pastinaca sativa) is a root vegetable closely related to carrot and parsley.</span><i class="caret"></i></p>
+          </div>
+        </div>
+        <div class="window browser" aria-hidden="true">
+          <div class="window-bar"><i></i><i></i><i></i><span class="nav">‹ ›</span><span class="url">en.wikipedia.org/wiki/Parsnip</span></div>
+          <div class="wiki-shot">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/base-dark.webp">
+              <img src="img/wiki/base-light.webp" alt="">
+            </picture>
+            <picture class="ws ws0">
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/sel0-dark.webp">
+              <img src="img/wiki/sel0-light.webp" alt="">
+            </picture>
+            <picture class="ws ws1">
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/sel1-dark.webp">
+              <img src="img/wiki/sel1-light.webp" alt="">
+            </picture>
+            <picture class="ws ws2">
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/sel2-dark.webp">
+              <img src="img/wiki/sel2-light.webp" alt="">
+            </picture>
+            <picture class="ws ws3">
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/sel3-dark.webp">
+              <img src="img/wiki/sel3-light.webp" alt="">
+            </picture>
+            <picture class="ws ws4">
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/sel4-dark.webp">
+              <img src="img/wiki/sel4-light.webp" alt="">
+            </picture>
+            <picture class="ws ws5">
+              <source media="(prefers-color-scheme: dark)" srcset="img/wiki/sel5-dark.webp">
+              <img src="img/wiki/sel5-light.webp" alt="">
+            </picture>
+          </div>
+        </div>
+        <div class="dock" aria-hidden="true">
+          <img class="on" src="img/mac/finder.webp" alt="">
+          <img src="img/mac/apps.webp" alt="">
+          <img class="on" src="img/mac/safari.webp" alt="">
+          <img src="img/mac/messages.webp" alt="">
+          <img class="on" src="img/mac/mail.webp" alt="">
+          <img src="img/mac/photos.webp" alt="">
+          <img src="img/mac/calendar.webp" alt="">
+          <img src="img/mac/notes.webp" alt="">
+          <img src="img/mac/music.webp" alt="">
+          <img src="img/mac/settings.webp" alt="">
+          <b></b>
+          <img src="img/mac/trash.webp" alt="">
+        </div>
+        <div class="keys" aria-hidden="true"><span class="k0">⌘C</span><span class="k1">⌘⇧V</span><span class="k4">Return</span></div>
+        <div class="panel">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="img/panel-dark.webp">
+            <img src="img/panel-light.webp" width="1800" height="350" alt="Pasternak's history panel at the bottom of a Mac screen: the sentence just copied from Safari first, then a terminal command, a note added by Codex and older items">
+          </picture>
+        </div>
+      </div>
+    </div>
+    <div class="mac-base"></div>
+  </div>
+  <figcaption><kbd>⌘⇧V</kbd> opens your history at the bottom of the screen, over any app. Type to search, <kbd>←</kbd> <kbd>→</kbd> to pick, <kbd>Return</kbd> pastes into the app you were in.</figcaption>
+</figure>
+
+<section class="why wrap">
+  <div>
+    <h2>One app instead of three</h2>
+    <p>Clipboard history, screenshots and an annotation editor in a single native menu-bar app.</p>
+  </div>
+  <div>
+    <h2>Your agents can see what you copied</h2>
+    <p>Claude Code, Codex and any MCP client can search your history, look at screenshots, draw on them and record a window: “take the error I copied a minute ago”, “circle the broken button”, “record the bug in Safari”.</p>
+  </div>
+  <div>
+    <h2>Secrets stay secret</h2>
+    <p>Tokens and passwords are detected and masked. Agents never get their values, and the history never leaves your Mac.</p>
+  </div>
+</section>
+
+<section id="features" class="wrap">
+  <h2 class="section-title">Features</h2>
+  <div class="grid">
+    <figure class="card">
+      <picture>
+        <source srcset="img/search.webp" type="image/webp">
+        <img src="assets/search.gif" width="1100" height="704" loading="lazy" alt="Typing “sign” finds a screenshot by the text in it, an agent's note and an email">
+      </picture>
+      <figcaption><b>Search everything</b>Fuzzy search over text, links, files and the words inside screenshots.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source srcset="img/agent-filter.webp" type="image/webp">
+        <img src="assets/agent-filter.gif" width="1100" height="704" loading="lazy" alt="The Hide AI slop button hides the card an AI agent added">
+      </picture>
+      <figcaption><b>Know what agents added</b>Items show the agent and session (“Codex #1a2b”); <i>Hide AI slop</i> hides them in one click.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/secrets-dark.webp">
+        <img src="img/secrets-light.webp" width="1200" height="768" loading="lazy" alt="A screenshot card and a GitHub token shown masked">
+      </picture>
+      <figcaption><b>Secrets masked</b>API keys and tokens are recognized and hidden, agents never get them, and the clipboard forgets them after one paste.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/pins-dark.webp">
+        <img src="img/pins-light.webp" width="1200" height="768" loading="lazy" alt="Two history cards with a pin">
+      </picture>
+      <figcaption><b>Pins</b>Pinned items stay forever; limits and cleanup never touch them.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/screenshot-dark.webp">
+        <img src="img/screenshot-light.webp" width="1200" height="768" loading="lazy" alt="A floating screenshot thumbnail with Copy, Save, Edit, Pin and Close">
+      </picture>
+      <figcaption><b>Any screenshot</b>Area, window, full screen or scrolling; then copy, save, edit or drag the thumbnail.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/annotate-dark.webp">
+        <img src="img/annotate-light.webp" width="1200" height="768" loading="lazy" alt="A sign-up form with a pixelated email, a box and arrow on the button, and numbered steps">
+      </picture>
+      <figcaption><b>Annotate</b>Arrows, boxes, text, numbered steps and pixelation. Agents can draw too.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/recording-dark.webp">
+        <img src="img/recording-light.webp" width="1200" height="768" loading="lazy" alt="A window being recorded: a red dashed outline and a “0:07 Stop” pill">
+      </picture>
+      <figcaption><b>Screen recording</b>An area or one window to MP4, GIF in one click. Agents can record to show a bug.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/pinned-window-dark.webp">
+        <img src="img/pinned-window-light.webp" width="1200" height="768" loading="lazy" alt="A screenshot open in its own window with Copy, Save, Edit and Close">
+      </picture>
+      <figcaption><b>Pinned windows</b>Keep a screenshot open next to your work.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/ignored-apps-dark.webp">
+        <img src="img/ignored-apps-light.webp" width="1200" height="768" loading="lazy" alt="Settings with Passwords, Messages and FaceTime as ignored apps">
+      </picture>
+      <figcaption><b>Ignored apps</b>Nothing copied in apps you choose is stored, and agents can't capture them.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/mcp-dark.webp">
+        <img src="img/mcp-light.webp" width="1200" height="768" loading="lazy" alt="Settings › AI with ready-to-copy commands for Claude Code, Codex and other clients">
+      </picture>
+      <figcaption><b>MCP for agents</b>One command for Claude Code, Codex or any MCP client; screenshots and recordings stay opt-in.</figcaption>
+    </figure>
+  </div>
+
+  <div class="minis">
+    <div><b>Paste anywhere</b><p><kbd>⌘⇧V</kbd>, type, <kbd>Return</kbd> pastes into the app you were in. <kbd>⇧Return</kbd> pastes plain text.</p></div>
+    <div><b>Screenshots from the keyboard</b><p><kbd>⌥⇧4</kbd> area, <kbd>⌥⇧3</kbd> full screen, <kbd>⌥⇧2</kbd> window, <kbd>⌥⇧6</kbd> scrolling, <kbd>⌥⇧5</kbd> recording, the same digits as in macOS.</p></div>
+    <div><b>Secrets in scripts</b><p><code>$(pasternak get &lt;id&gt;)</code> puts a secret into a command without showing it, optionally after Touch ID.</p></div>
+  </div>
+</section>
+
+<section id="agents" class="band">
+  <div class="wrap two">
+    <div>
+      <h2 class="section-title">Built for AI agents</h2>
+      <p>Pasternak includes an MCP server. Install the command-line tool from <b>Settings › AI</b>, then add it to your client:</p>
+      <pre><code><span class="prompt">$</span> claude mcp add pasternak -- ~/.local/bin/pasternak mcp</code></pre>
+      <pre><code><span class="prompt">$</span> codex mcp add pasternak -- ~/.local/bin/pasternak mcp</code></pre>
+      <p class="muted">Any client that takes an <code>mcpServers</code> JSON works too. Settings › AI shows these commands with your real path, ready to copy.</p>
+      <p><b>Secrets are never returned.</b> Agents see a mask and a <code>$(pasternak get &lt;id&gt;)</code> substitution they can put in a shell command, so the value goes straight from Pasternak to the command. Images whose text contains a secret are not shared.</p>
+      <p><b>You always see it.</b> Agent screenshots and recordings are off by default. When an agent takes a screenshot or records, you get a thumbnail, or a red outline with a Stop button, and apps on your ignored list are never captured.</p>
+    </div>
+    <div>
+      <table class="tools">
+        <caption>What agents can do</caption>
+        <tbody>
+          <tr><td><code>list_recent</code></td><td>Latest history items</td></tr>
+          <tr><td><code>search</code></td><td>Search by text, link, file name or source app</td></tr>
+          <tr><td><code>get_item</code></td><td>One item in full</td></tr>
+          <tr><td><code>add_text</code></td><td>Put text on the clipboard and into history, labelled with the agent and session</td></tr>
+          <tr><td><code>get_image</code></td><td>An image item as a picture the agent can look at</td></tr>
+          <tr><td><code>annotate_image</code></td><td>Draw arrows, boxes, text, numbers or pixelation; saved as a new item</td></tr>
+          <tr><td><code>take_screenshot</code></td><td>Full screen or one app's window. Off by default</td></tr>
+          <tr><td><code>start_recording</code><br><code>stop_recording</code></td><td>Record the screen or one app's window to MP4 + GIF. Off by default</td></tr>
+          <tr><td><code>usage_stats</code></td><td>Copies and pastes per day, top apps and “from → to” pairs (counts only)</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">A <a href="https://github.com/Pickausernaame/pasternak/blob/main/skills/pasternak/SKILL.md">Claude Code skill</a> in the repository teaches agents when and how to use these tools.</p>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="wrap">
+  <h2 class="section-title">Private by design</h2>
+  <div class="privacy">
+    <div><h3>Encrypted on disk</h3><p>Everything lives in <code>~/Library/Application Support/Pasternak/</code>, encrypted with AES-GCM. The key is in your login Keychain and never leaves your Mac.</p></div>
+    <div><h3>No cloud, no telemetry</h3><p>No cloud sync, no analytics. The only network request is an update check once a day, and only if you allow it. Nothing about you or your clipboard is sent.</p></div>
+    <div><h3>On-device OCR</h3><p>Text recognition and background removal run on your Mac with Apple Vision.</p></div>
+    <div><h3>Secrets handled carefully</h3><p>Copies that password managers mark as concealed are stored as secrets, masked everywhere. After one <kbd>⌘V</kbd> Pasternak empties the clipboard; the secret stays in history, masked.</p></div>
+    <div><h3>Ignored apps</h3><p>Add any app to Settings › History › Ignored Apps to never store what you copy there.</p></div>
+    <div><h3>Same user only</h3><p>The MCP server talks to the app over a Unix socket that only your user can open.</p></div>
+  </div>
+</section>
+
+<section id="download" class="band">
+  <div class="wrap install">
+    <img src="img/icon-256.png" alt="" width="72" height="72">
+    <h2>Get Pasternak</h2>
+    <ol>
+      <li>Download the DMG.</li>
+      <li>Open it and drag Pasternak to Applications.</li>
+      <li>Press <kbd>⌘⇧V</kbd>.</li>
+    </ol>
+    <a class="button" href="https://github.com/Pickausernaame/pasternak/releases/latest">Download for macOS</a>
+    <p class="fine">Requires macOS 26 or later on Apple silicon. Signed with a Developer ID and notarized by Apple, so it opens like any other app.<br>
+    Prefer to build it yourself? See <a href="https://github.com/Pickausernaame/pasternak#build-from-source">Build from source</a>.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap footer">
+  <div class="brand"><img src="img/icon-256.png" alt="" width="20" height="20">Pasternak</div>
+  <nav>
+    <a href="https://github.com/Pickausernaame/pasternak">GitHub</a>
+    <a href="https://github.com/Pickausernaame/pasternak#readme">README</a>
+    <a href="https://github.com/Pickausernaame/pasternak/releases">Releases</a>
+    <a href="https://github.com/Pickausernaame/pasternak/security/advisories/new">Report a security issue</a>
+    <a href="https://github.com/Pickausernaame/pasternak/blob/main/LICENSE">MIT License</a>
+  </nav>
+  <p class="credit">The demo shows a screenshot of the Wikipedia article <a href="https://en.wikipedia.org/wiki/Parsnip">“Parsnip”</a> (text <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; photo by Goldlocki, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).</p>
+</footer>
+
+</body>
+</html>
