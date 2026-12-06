@@ -115,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             HotKey(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.window) },
             HotKey(keyCode: kVK_ANSI_3, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.fullScreen) },
             HotKey(keyCode: kVK_ANSI_4, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.scrolling) },
+            HotKey(keyCode: kVK_ANSI_5, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.recording) },
         ]
 
         log.notice("Launch: hotkey done, status item next")
@@ -292,7 +293,9 @@ extension AppDelegate: NSMenuDelegate {
         let shots: [(String, String, Selector)] = [("Capture Area", "1", #selector(captureArea)),
                                                    ("Capture Window", "2", #selector(captureWindow)),
                                                    ("Capture Screen", "3", #selector(captureScreen)),
-                                                   ("Capture Scrolling Window", "4", #selector(captureScrolling))]
+                                                   ("Capture Scrolling Window", "4", #selector(captureScrolling)),
+                                                   (screenshots?.isRecording == true ? "Stop Recording" : "Record Screen", "5",
+                                                    #selector(recordScreen))]
         let shotItems = shots.map { title, key, action in
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.keyEquivalentModifierMask = [.option, .shift]
@@ -312,6 +315,7 @@ extension AppDelegate: NSMenuDelegate {
     @objc private func captureWindow() { screenshots?.start(.window) }
     @objc private func captureScreen() { screenshots?.start(.fullScreen) }
     @objc private func captureScrolling() { screenshots?.start(.scrolling) }
+    @objc private func recordScreen() { screenshots?.start(.recording) }
     @objc private func pauseClicked() { togglePause() }
     @objc private func clearClicked() { confirmClear() }
     @objc private func loginClicked() { toggleLaunchAtLogin() }

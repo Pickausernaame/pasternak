@@ -1,6 +1,7 @@
 import AppKit
 import PasternakCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A finished screenshot: PNG bytes plus its size in points (for Retina-correct display).
 struct Capture {
@@ -81,6 +82,29 @@ final class ThumbnailStack {
             self.handle(action, capture: capture, panel: panel)
         }
         panel.contentView = NSHostingView(rootView: view)
+        panels.insert(panel, at: 0)
+        layout()
+        panel.orderFrontRegardless()
+    }
+
+    /// A finished screen recording: poster frame, Copy (the MP4 file), Save…, GIF…, Show in Finder.
+    func showRecording(_ url: URL, poster: NSImage, on screen: NSScreen) {
+        let aspect = poster.size.height / max(poster.size.width, 1)
+        let imageHeight = min(max(width * aspect, 60), 180)
+        let panel = ThumbnailPanel(contentRect: NSRect(origin: .zero, size: NSSize(width: width, height: imageHeight + 44)),
+                                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .floating
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.targetScreen = screen
+        panel.contentView = NSHostingView(rootView: RecordingThumbnailView(url: url, poster: poster, imageHeight: imageHeight) {
+            [weak self, weak panel] in
+            guard let self, let panel else { return }
+            self.close(panel)
+        })
         panels.insert(panel, at: 0)
         layout()
         panel.orderFrontRegardless()
@@ -178,6 +202,104 @@ private struct ThumbnailView: View {
         }
         .buttonStyle(HoverButtonStyle())
         .help(help)
+    }
+}
+
+/// Copies a file (with Pasternak's marker, so it isn't stored in history twice).
+@MainActor
+func copyFileToPasteboard(_ url: URL) {
+    let item = NSPasteboardItem()
+    item.setString(url.absoluteString, forType: .fileURL)
+    item.setData(Data(), forType: NSPasteboard.PasteboardType(CaptureFilter.ownMarkerType))
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.writeObjects([item])
+}
+
+/// Save panel for a recording (MP4) or its GIF; returns the chosen URL.
+@MainActor
+func savePanel(name: String, type: UTType) -> URL? {
+    let save = NSSavePanel()
+    save.nameFieldStringValue = name
+    save.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+    save.allowedContentTypes = [type]
+    NSApp.activate()
+    return save.runModal() == .OK ? save.url : nil
+}
+
+private struct RecordingThumbnailView: View {
+    let url: URL
+    let poster: NSImage
+    let imageHeight: CGFloat
+    let close: () -> Void
+    @State private var hovering = false
+    @State private var lastHover = Date()
+    @State private var converting = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(nsImage: poster)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: imageHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay { Image(systemName: "play.circle.fill").font(.system(size: 30)).foregroundStyle(.white.opacity(0.85)) }
+                .onTapGesture { NSWorkspace.shared.open(url) }
+                .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+                .help("Click to play, drag into any app")
+            HStack(spacing: 4) {
+                button("doc.on.doc", "Copy video file") { copyFileToPasteboard(url); close() }
+                button("square.and.arrow.down", "Save video…") {
+                    if let dest = savePanel(name: url.lastPathComponent, type: .mpeg4Movie) {
+                        try? FileManager.default.removeItem(at: dest)
+                        if (try? FileManager.default.copyItem(at: url, to: dest)) != nil { close() } else { NSSound.beep() }
+                    }
+                }
+                if converting {
+                    ProgressView().controlSize(.small).frame(width: 34, height: 30)
+                } else {
+                    Button { convert() } label: { Text("GIF").font(.system(size: 12, weight: .bold)).frame(width: 26, height: 22) }
+                        .buttonStyle(HoverButtonStyle())
+                        .help("Convert to GIF and save…")
+                }
+                button("folder", "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                Spacer(minLength: 0)
+                button("xmark", "Close") { close() }
+            }
+        }
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .onHover { inside in
+            hovering = inside
+            lastHover = Date()
+        }
+        .task {
+            // Like screenshots, but a little longer: hide after 10 s unless hovered or converting.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                if !hovering, !converting, Date().timeIntervalSince(lastHover) > 10 { close(); return }
+            }
+        }
+    }
+
+    private func convert() {
+        converting = true
+        let source = url
+        Task {
+            let data = try? await Task.detached(priority: .userInitiated) { try await GIFEncoder.gif(fromVideo: source) }.value
+            converting = false
+            lastHover = Date()
+            guard let data else { return NSSound.beep() }
+            let name = source.deletingPathExtension().lastPathComponent + ".gif"
+            if let dest = savePanel(name: name, type: .gif) {
+                if (try? data.write(to: dest)) != nil { close() } else { NSSound.beep() }
+            }
+        }
+    }
+
+    private func button(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 26, height: 22) }
+            .buttonStyle(HoverButtonStyle())
+            .help(help)
     }
 }
 

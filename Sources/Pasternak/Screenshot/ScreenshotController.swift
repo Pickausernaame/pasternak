@@ -4,12 +4,15 @@ import PasternakCore
 /// ⌥⇧1 area · ⌥⇧2 window · ⌥⇧3 full screen · ⌥⇧4 scrolling window → history + clipboard + floating thumbnail.
 @MainActor
 final class ScreenshotController {
-    enum Kind { case area, window, fullScreen, scrolling }
+    enum Kind { case area, window, fullScreen, scrolling, recording }
 
     private let store: HistoryStore
     private let didAdd: () -> Void
     private let thumbnails = ThumbnailStack()
     private var busy = false
+    private var recorder: ScreenRecorder?
+    private let indicator = RecordingIndicator()
+    var isRecording: Bool { recorder != nil }
 
     init(store: HistoryStore, didAdd: @escaping () -> Void) {
         self.store = store
@@ -45,6 +48,7 @@ final class ScreenshotController {
     }
 
     func start(_ kind: Kind) {
+        if kind == .recording, recorder != nil { return stopRecording() }
         guard !busy else { return }
         busy = true
         Task {
@@ -67,6 +71,20 @@ final class ScreenshotController {
             switch kind {
             case .fullScreen:
                 result = images[cursorIndex]
+            case .recording:
+                let overlay = SelectionOverlay(displays: displays, images: images,
+                                               windows: ScreenCapturer.windowTargets(), mode: .area)
+                let picked = await overlay.run()
+                previousApp?.activate()
+                switch picked {
+                case .cancelled: break
+                case .area(let rect, let i):
+                    try await startRecording(rect: rect.intersection(displays[i].frame), display: displays[i], window: nil)
+                case .window(let target, let i):
+                    NSRunningApplication(processIdentifier: target.pid)?.activate()
+                    try await startRecording(rect: target.frame, display: displays[i], window: target.id)
+                }
+                return
             case .area, .window, .scrolling:
                 let overlay = SelectionOverlay(displays: displays, images: images,
                                                windows: ScreenCapturer.windowTargets(),
@@ -123,6 +141,50 @@ final class ScreenshotController {
         capture.writeToPasteboard()
         thumbnails.show(capture, on: screen)
     }
+
+    // MARK: Screen recording
+
+    private func startRecording(rect: CGRect, display: DisplayInfo, window: CGWindowID?) async throws {
+        let recorder = ScreenRecorder(url: ScreenRecorder.newFileURL())
+        try await recorder.start(rect: rect, display: display, window: window, hiddenApps: Prefs.ignoredBundleIDs)
+        self.recorder = recorder
+        indicator.show(around: rect) { [weak self] in self?.stopRecording() }
+        let started = Date()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(ScreenRecorder.maxDuration))
+            if self?.recorder === recorder, Date().timeIntervalSince(started) >= ScreenRecorder.maxDuration { self?.stopRecording() }
+        }
+    }
+
+    func stopRecording() {
+        guard let recorder else { return }
+        self.recorder = nil
+        indicator.hide()
+        Task {
+            do {
+                let url = try await recorder.stop()
+                deliverRecording(url)
+            } catch {
+                log.error("Recording failed: \(error.localizedDescription, privacy: .public)")
+                NSSound.beep()
+            }
+        }
+    }
+
+    /// History (as a file item) + clipboard (the file) + a thumbnail with Copy / Save / GIF.
+    private func deliverRecording(_ url: URL) {
+        let snapshot = PasteboardSnapshot(items: [[PBType.fileURL: Data(url.absoluteString.utf8)]])
+        if let item = Classifier.classify(snapshot, source: Self.recordingSource, now: Date()) { store.add(item) }
+        copyFileToPasteboard(url)
+        Task {
+            let poster = await GIFEncoder.poster(ofVideo: url).map { NSImage(cgImage: $0, size: .zero) }
+                ?? NSWorkspace.shared.icon(forFile: url.path)
+            let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+            if let screen { thumbnails.showRecording(url, poster: poster, on: screen) }
+        }
+    }
+
+    static let recordingSource = SourceApp(bundleID: nil, name: "Screen Recording")
 
     private func ensurePermission() -> Bool {
         if CGPreflightScreenCaptureAccess() { return true }
