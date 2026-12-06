@@ -21,21 +21,27 @@ struct SettingsView: View {
     @AppStorage(Prefs.soundOnPaste) private var soundOnPaste = false
     @AppStorage(Prefs.pasteSound) private var pasteSound = "Pop"
     @AppStorage(Prefs.confirmSecretReveal) private var confirmReveal = false
-    @State private var ignored: [String] = UserDefaults.standard.stringArray(forKey: Prefs.ignoredApps) ?? []
+    @State private var ignored: [String]
     @State private var ignoredSelection: String?
     @AppStorage(Prefs.historyMaxItems) private var maxItems = 1000
     @AppStorage(Prefs.historyMaxDays) private var maxDays = 30
     @State private var launchAtLogin: Bool
-    @State private var cliInstalled = CLIInstaller.isInstalled
+    @State private var cliInstalled: Bool
     @State private var cliError: String?
 
     let setLaunchAtLogin: (Bool) -> Bool
+    private let defaults: UserDefaults
     private let sounds = Prefs.systemSounds
 
-    init(pane: Pane, launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
+    /// `defaults` and `cliInstalled` are only overridden for README images (pair `defaults` with `.defaultAppStorage`).
+    init(pane: Pane, launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool,
+         defaults: UserDefaults = .standard, cliInstalled: Bool = CLIInstaller.isInstalled) {
         self.pane = pane
         _launchAtLogin = State(initialValue: launchAtLogin)
         self.setLaunchAtLogin = setLaunchAtLogin
+        self.defaults = defaults
+        _ignored = State(initialValue: defaults.stringArray(forKey: Prefs.ignoredApps) ?? [])
+        _cliInstalled = State(initialValue: cliInstalled)
     }
 
     var body: some View {
@@ -127,8 +133,7 @@ struct SettingsView: View {
                 }
                 if let cliError { Text(cliError).font(.caption).foregroundStyle(.red) }
                 copyRow("Claude Code", CLIInstaller.claudeCommand)
-                copyRow("ChatGPT for Mac / Codex (Terminal)", CLIInstaller.codexCommand)
-                copyRow("ChatGPT for Mac / Codex (~/.codex/config.toml)", CLIInstaller.codexTOML)
+                copyRow("Codex (CLI, IDE and ChatGPT for Mac)", CLIInstaller.codexCommand)
                 copyRow("Other clients (mcpServers JSON)", CLIInstaller.jsonConfig)
             }
             Section {
@@ -187,7 +192,7 @@ struct SettingsView: View {
     }
 
     private func saveIgnored() {
-        UserDefaults.standard.set(ignored, forKey: Prefs.ignoredApps)
+        defaults.set(ignored, forKey: Prefs.ignoredApps)
         NotificationCenter.default.post(name: .ignoredAppsChanged, object: nil)
     }
 

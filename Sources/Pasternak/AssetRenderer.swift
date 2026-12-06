@@ -13,24 +13,33 @@ enum AssetRenderer {
         let dir = URL(fileURLWithPath: path, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         panelUsesGlass = false
+        CLIInstaller.home = URL(fileURLWithPath: "/Users/you")
         let store = demoStore()
         let model = PanelViewModel(store: store)
         for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
             model.query = ""
-            write(snapshot(hero(model), size: heroSize, dark: dark), dir, "history-\(dark ? "dark" : "light").png")
+            write(snapshot(hero(model), size: heroSize, dark: dark), dir, "history-\(suffix).png")
+            write(snapshot(cards(store.items.filter { $0.isSecret || $0.kind == .image }), size: tile, dark: dark), dir, "secrets-\(suffix).png")
+            write(snapshot(cards(store.items.filter(\.isPinned)), size: tile, dark: dark), dir, "pins-\(suffix).png")
+            write(snapshot(showcase(annotated()), size: tile, dark: dark), dir, "annotate-\(suffix).png")
+            write(snapshot(recording(), size: tile, dark: dark), dir, "recording-\(suffix).png")
+            write(snapshot(thumbnail(), size: tile, dark: dark), dir, "screenshot-\(suffix).png")
+            write(snapshot(showcase(pinnedWindow(dark: dark), clip: false), size: tile, dark: dark), dir, "pinned-window-\(suffix).png")
+            write(snapshot(showcase(settingsWindow(.history, dark: dark), clip: false), size: tile, dark: dark), dir, "ignored-apps-\(suffix).png")
+            write(snapshot(topOf(settingsWindow(.ai, dark: dark), width: 760), size: tile, dark: dark), dir, "mcp-\(suffix).png")
         }
-        write(snapshot(showcase(annotated()), size: CGSize(width: 1100, height: 780), dark: false), dir, "annotate.png")
-        for dark in [false, true] {
-            write(snapshot(cards(store), size: CGSize(width: 700, height: 300), dark: dark), dir, "secrets-\(dark ? "dark" : "light").png")
-        }
-        write(snapshot(recording(), size: CGSize(width: 1100, height: 780), dark: false), dir, "recording.png")
         write(searchGIF(model), dir, "search.gif")
+        write(agentFilterGIF(model), dir, "agent-filter.gif")
+        for old in ["annotate.png", "recording.png"] { try? FileManager.default.removeItem(at: dir.appendingPathComponent(old)) }
         print("Assets written to \(dir.path)")
     }
 
     // MARK: Demo data
 
     static let heroSize = CGSize(width: 1500, height: 380)
+    /// Every feature-wall picture has this size, so the README grid lines up.
+    static let tile = CGSize(width: 1000, height: 640)
 
     static func demoStore() -> HistoryStore {
         let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
@@ -51,16 +60,19 @@ enum AssetRenderer {
             text("Thanks! I'll send the signed contract by Friday.", mail, minutes: 95),
             text("https://developer.apple.com/documentation/screencapturekit", safari, minutes: 60),
             text("let stitched = Stitcher.stitch(frames, maxHeight: 30_000)", xcode, minutes: 41),
-            text("Repro: Sign up stays disabled after a valid email is typed", agent, minutes: 33),
             text("GITHUB_TOKEN=\(fakeToken)", terminal, minutes: 25),
             Classifier.classify(PasteboardSnapshot(items: [[PBType.png: png(demoScreen(), scale: 1)]]),
                                 source: Screenshot.source, now: now.addingTimeInterval(-12 * 60)),
             text("Groceries: oat milk, lemons, basil, sourdough", notes, minutes: 7),
+            text("Repro: Sign up stays disabled after a valid email is typed", agent, minutes: 4),
             text("git switch -c feature/scrolling-capture && swift test", terminal, minutes: 2),
         ]
         for item in entries.compactMap({ $0 }) { store.add(item) }
         if let shot = store.items.first(where: { $0.kind == .image }) {
             store.setRecognizedText(id: shot.id, "Create your account Email Password Sign up")
+        }
+        for item in store.items where item.source.name == "Safari" || item.source.name == "Xcode" {
+            store.setPinned(id: item.id, true)
         }
         return store
     }
@@ -129,7 +141,7 @@ enum AssetRenderer {
     }
 
     /// The editor's real output: the demo screen with marks burned in by `AnnotationRenderer`.
-    static func annotated() -> some View {
+    static func annotated() -> NSImage {
         let red = NSColor(hex: "FF3B30")!, blue = NSColor(hex: "0A84FF")!
         let w = EditorModel.widths[1]
         let marks = [
@@ -140,59 +152,138 @@ enum AssetRenderer {
             Annotation(shape: .number(CGPoint(x: 236, y: 257), 1), color: blue, width: w),
             Annotation(shape: .number(CGPoint(x: 236, y: 402), 2), color: blue, width: w),
         ]
-        let image = AnnotationRenderer.render(base: demoScreen(), marks)!
-        return Image(nsImage: NSImage(cgImage: image, size: .zero))
+        return NSImage(cgImage: AnnotationRenderer.render(base: demoScreen(), marks)!, size: .zero)
+    }
+
+    static var demoScreenImage: NSImage { NSImage(cgImage: demoScreen(), size: .zero) }
+
+    /// The gradient behind every scene, following the snapshot's light/dark appearance.
+    private struct Backdrop: View {
+        @Environment(\.colorScheme) private var scheme
+        var body: some View { AssetRenderer.backdrop(dark: scheme == .dark) }
     }
 
     /// The demo screen being recorded: the red outline and the "● 0:07 Stop" pill the app shows.
     static func recording() -> some View {
         let state = RecordingIndicatorState()
         state.start = Date().addingTimeInterval(-7)
-        let screen = Image(nsImage: NSImage(cgImage: demoScreen(), size: .zero))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
-            .padding(3)
-            .overlay(RoundedRectangle(cornerRadius: 4)
-                .strokeBorder(Color.red.opacity(0.85), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
         return ZStack {
-            backdrop(dark: false)
-            VStack(alignment: .trailing, spacing: 8) {
+            Backdrop()
+            VStack(alignment: .trailing, spacing: 10) {
                 RecordingPill(state: state, stop: {}).frame(width: 132, height: 34).shadow(radius: 6, y: 2)
-                screen
+                Image(nsImage: demoScreenImage).resizable().aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
+                    .padding(3)
+                    .overlay(RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(Color.red.opacity(0.85), style: StrokeStyle(lineWidth: 2.5, dash: [7, 5])))
             }
-            .padding(.bottom, 40)
+            .padding(.horizontal, 60).padding(.vertical, 24)
         }
     }
 
-    /// A picture on the backdrop with rounded corners and a shadow, like a window.
-    static func showcase(_ image: some View) -> some View {
-        ZStack {
-            backdrop(dark: false)
-            image
+    /// Right after a screenshot: the floating thumbnail with Copy, Save, Edit, Pin, Close.
+    static func thumbnail() -> some View {
+        let capture = Capture.from(png: png(demoScreen(), scale: 1))!
+        return ZStack(alignment: .bottomTrailing) {
+            Backdrop()
+            Image(nsImage: demoScreenImage).resizable().aspectRatio(contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
+                .shadow(color: .black.opacity(0.2), radius: 20, y: 8)
+                .padding(40)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .opacity(0.9)
+            ThumbnailView(capture: capture, imageHeight: 190, perform: { _ in })
+                .frame(width: 280)
+                .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
+                .scaleEffect(1.5, anchor: .bottomTrailing)
+                .padding(28)
         }
     }
 
-    /// Two cards close up: a masked token and a screenshot found by the text in it.
-    static func cards(_ store: HistoryStore) -> some View {
-        CardsScene(items: store.items.filter { $0.isSecret || $0.kind == .image })
+    /// A real pinned-screenshot window, with its hover controls showing.
+    static func pinnedWindow(dark: Bool) -> NSImage {
+        let size = NSSize(width: 600, height: 413)
+        let window = PinPanel(contentRect: NSRect(origin: .zero, size: size),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = "Screenshot"
+        window.contentView = NSHostingView(rootView: PinView(image: demoScreenImage, drag: { _ in }, perform: { _ in },
+                                                             alwaysShowControls: true))
+        return windowImage(window, dark: dark)
     }
 
-    private struct CardsScene: View {
-        let items: [ClipItem]
-        @Environment(\.colorScheme) private var scheme
-        var body: some View {
-            ZStack {
-                AssetRenderer.backdrop(dark: scheme == .dark)
-                HStack(spacing: 16) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                        CardView(item: item, index: i, isSelected: false)
-                            .frame(width: Metrics.cardSize.width, height: Metrics.cardSize.height)
-                    }
+    /// The real Settings window on a made-up defaults domain (ignored apps, agent switch, `/Users/you`).
+    static func settingsWindow(_ pane: SettingsView.Pane, dark: Bool) -> NSImage {
+        let suite = "local.pasternak.readme-assets"
+        let demo = UserDefaults(suiteName: suite)!
+        demo.set(["com.apple.Passwords", "com.apple.MobileSMS", "com.apple.FaceTime"], forKey: Prefs.ignoredApps)
+        demo.set(true, forKey: Prefs.allowAgentScreenshots)
+        defer { demo.removePersistentDomain(forName: suite) }
+        let tabs = NSTabViewController()
+        tabs.tabStyle = .toolbar
+        for p in SettingsView.Pane.allCases {
+            let view = SettingsView(pane: p, launchAtLogin: true, setLaunchAtLogin: { _ in true },
+                                    defaults: demo, cliInstalled: true).defaultAppStorage(demo)
+            let host = NSHostingController(rootView: view)
+            host.sizingOptions = .preferredContentSize
+            let item = NSTabViewItem(viewController: host)
+            item.label = p.rawValue
+            item.image = NSImage(systemSymbolName: p.symbol, accessibilityDescription: p.rawValue)
+            tabs.addTabViewItem(item)
+        }
+        tabs.selectedTabViewItemIndex = SettingsView.Pane.allCases.firstIndex(of: pane)!
+        let window = NSWindow(contentViewController: tabs)
+        window.title = "Pasternak Settings"
+        window.styleMask = [.titled, .closable]
+        window.toolbarStyle = .preference
+        return windowImage(window, dark: dark)
+    }
+
+    /// A picture (or a captured window) centered on the backdrop with a shadow.
+    static func showcase(_ image: NSImage, clip: Bool = true) -> some View {
+        ZStack {
+            Backdrop()
+            Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: clip ? 14 : 0, style: .continuous))
+                .shadow(color: .black.opacity(0.28), radius: 24, y: 10)
+                .padding(36)
+        }
+    }
+
+    /// The top of a tall window, large, running off the bottom of the tile.
+    static func topOf(_ image: NSImage, width: CGFloat) -> some View {
+        ZStack(alignment: .top) {
+            Backdrop()
+            Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+                .frame(width: width)
+                .shadow(color: .black.opacity(0.28), radius: 24, y: 10)
+                .padding(.top, 40)
+        }
+        .clipped()
+    }
+
+    /// History cards close up.
+    static func cards(_ items: [ClipItem]) -> some View {
+        ZStack {
+            Backdrop()
+            HStack(spacing: 16) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                    CardView(item: item, index: i, isSelected: false)
+                        .frame(width: Metrics.cardSize.width, height: Metrics.cardSize.height)
                 }
-                .scaleEffect(1.3)
             }
+            .scaleEffect(2)
+        }
+    }
+
+    /// The panel, zoomed so a few cards fill the tile.
+    static func panel(_ model: PanelViewModel) -> some View {
+        let menu = MenuActions(isPaused: { false }, togglePause: {}, clearHistory: {}, openSettings: {}, quit: {})
+        return ZStack {
+            Backdrop()
+            RibbonView(model: model, menu: menu, onPaste: { _, _ in }, onImage: { _, _ in })
+                .frame(width: 600, height: 276)
+                .scaleEffect(1.6)
         }
     }
 
@@ -217,6 +308,21 @@ enum AssetRenderer {
         return rep.cgImage
     }
 
+    /// The whole window, title bar and toolbar included, drawn off screen.
+    static func windowImage(_ window: NSWindow, dark: Bool) -> NSImage {
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.setFrameOrigin(CGPoint(x: -20_000, y: -20_000))
+        window.orderFrontRegardless()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        let frame = window.contentView!.superview!
+        let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds)!
+        frame.cacheDisplay(in: frame.bounds, to: rep)
+        window.orderOut(nil)
+        let image = NSImage(size: frame.bounds.size)
+        image.addRepresentation(rep)
+        return image
+    }
+
     static func png(_ image: CGImage, scale: CGFloat) -> Data {
         let rep = NSBitmapImageRep(cgImage: image)
         rep.size = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
@@ -233,17 +339,33 @@ enum AssetRenderer {
         try? data.write(to: dir.appendingPathComponent(name))
     }
 
-    /// Typing a search query into the panel, as an animated GIF (dark).
+    /// Typing a search query into the panel (dark).
     static func searchGIF(_ model: PanelViewModel) -> Data? {
-        var frames: [(CGImage, Double)] = []
+        var frames: [(CGImage?, Double)] = []
         let query = "sign"
         model.query = ""
-        if let f = snapshot(hero(model), size: heroSize, dark: true, scale: 1) { frames.append((f, 1.2)) }
+        frames.append((snapshot(panel(model), size: tile, dark: true, scale: 1.5), 1.2))
         for i in 1...query.count {
             model.query = String(query.prefix(i))
-            if let f = snapshot(hero(model), size: heroSize, dark: true, scale: 1) { frames.append((f, i == query.count ? 2.0 : 0.18)) }
+            frames.append((snapshot(panel(model), size: tile, dark: true, scale: 1.5), i == query.count ? 2.2 : 0.18))
         }
         model.query = ""
+        return gif(frames)
+    }
+
+    /// The ✦ button hiding and showing what agents added (dark).
+    static func agentFilterGIF(_ model: PanelViewModel) -> Data? {
+        var frames: [(CGImage?, Double)] = []
+        for hide in [false, true] {
+            model.hideAgentItems = hide
+            frames.append((snapshot(panel(model), size: tile, dark: true, scale: 1.5), 1.6))
+        }
+        model.hideAgentItems = false
+        return gif(frames)
+    }
+
+    static func gif(_ frames: [(CGImage?, Double)]) -> Data? {
+        let frames = frames.compactMap { f in f.0.map { ($0, f.1) } }
         let out = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(out, UTType.gif.identifier as CFString, frames.count, nil) else { return nil }
         CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)

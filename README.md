@@ -5,7 +5,7 @@
 # Pasternak
 
 **The AI-native clipboard and screenshot tool for macOS.**<br>
-Local, encrypted, and ready for Claude Code and Codex over MCP.
+Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
 
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
@@ -34,48 +34,84 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
 <tr>
 <td width="50%" valign="top">
 <img src="docs/assets/search.gif" alt="Typing “sign” finds a screenshot by the text in it, an agent's note and an email" width="100%">
-<br><b>Search everything</b><br><sub>Even the words inside screenshots.</sub>
+<br><b>Search everything</b><br><sub>Fuzzy search over text, links, files and the words inside screenshots.</sub>
 </td>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/secrets-dark.png">
-  <img src="docs/assets/secrets-light.png" alt="A screenshot card and a GitHub token shown masked" width="100%">
-</picture>
-<br><b>Secrets masked</b><br><sub>Tokens are recognized and hidden; agents never get them.</sub>
+<img src="docs/assets/agent-filter.gif" alt="The ✦ button hides the card an AI agent added" width="100%">
+<br><b>Know what agents added</b><br><sub>Items show the agent and session (“Codex #1a2b”); one click hides them.</sub>
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="docs/assets/annotate.png" alt="A sign-up form with a pixelated email, a box and arrow on the button, and numbered steps" width="100%">
-<br><b>Annotate</b><br><sub>Arrows, boxes, text, steps and pixelation. Agents can draw too.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/secrets-dark.png">
+  <img src="docs/assets/secrets-light.png" alt="A screenshot card and a GitHub token shown masked" width="100%">
+</picture>
+<br><b>Secrets masked</b><br><sub>API keys and tokens are recognized and hidden; agents never get them.</sub>
 </td>
 <td valign="top">
-<img src="docs/assets/recording.png" alt="A window being recorded: a red dashed outline and a “0:07 Stop” pill" width="100%">
-<br><b>Record the screen</b><br><sub>An area or one window to MP4, GIF in one click. Agents can record to show a bug.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pins-dark.png">
+  <img src="docs/assets/pins-light.png" alt="Two history cards with a pin" width="100%">
+</picture>
+<br><b>Pins</b><br><sub>Pinned items stay forever; limits and cleanup never touch them.</sub>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
+  <img src="docs/assets/screenshot-light.png" alt="A floating screenshot thumbnail with Copy, Save, Edit, Pin and Close" width="100%">
+</picture>
+<br><b>Any screenshot</b><br><sub>Area, window, full screen or scrolling; then copy, save, edit or drag the thumbnail.</sub>
+</td>
+<td valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/annotate-dark.png">
+  <img src="docs/assets/annotate-light.png" alt="A sign-up form with a pixelated email, a box and arrow on the button, and numbered steps" width="100%">
+</picture>
+<br><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps and pixelation. Agents can draw too.</sub>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/recording-dark.png">
+  <img src="docs/assets/recording-light.png" alt="A window being recorded: a red dashed outline and a “0:07 Stop” pill" width="100%">
+</picture>
+<br><b>Screen recording</b><br><sub>An area or one window to MP4, GIF in one click. Agents can record to show a bug.</sub>
+</td>
+<td valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pinned-window-dark.png">
+  <img src="docs/assets/pinned-window-light.png" alt="A screenshot open in its own window with Copy, Save, Edit and Close" width="100%">
+</picture>
+<br><b>Pinned windows</b><br><sub>Keep a screenshot open next to your work.</sub>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ignored-apps-dark.png">
+  <img src="docs/assets/ignored-apps-light.png" alt="Settings with Passwords, Messages and FaceTime as ignored apps" width="100%">
+</picture>
+<br><b>Ignored apps</b><br><sub>Nothing copied in apps you choose is stored, and agents can't capture them.</sub>
+</td>
+<td valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mcp-dark.png">
+  <img src="docs/assets/mcp-light.png" alt="Settings › AI with ready-to-copy commands for Claude Code, Codex and other clients" width="100%">
+</picture>
+<br><b>MCP for agents</b><br><sub>One command for Claude Code, Codex or any MCP client; screenshots and recordings stay opt-in.</sub>
 </td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Fuzzy history</b><br><sub>⌘⇧V, start typing, press Return. Text, links, files, images, rich text.</sub></td>
-<td width="33%" valign="top"><b>Pins</b><br><sub>Keep important items forever; limits and cleanup never touch them.</sub></td>
-<td width="33%" valign="top"><b>Text in images</b><br><sub>On-device OCR makes screenshots searchable by the words in them.</sub></td>
-</tr>
-<tr>
-<td valign="top"><b>Secrets masked</b><br><sub>API keys, tokens and private keys are recognized and shown as <code>sk-*****Xy</code>.</sub></td>
-<td valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry, no network.</sub></td>
-<td valign="top"><b>Ignored apps</b><br><sub>Nothing copied in apps you choose is stored, and agents can't capture them.</sub></td>
-</tr>
-<tr>
-<td valign="top"><b>Any screenshot</b><br><sub>Area, window, full screen and scrolling capture.</sub></td>
-<td valign="top"><b>Screen recording</b><br><sub>An area or a single window to MP4; convert to GIF from the thumbnail.</sub></td>
-<td valign="top"><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps, pixelate, remove background.</sub></td>
-</tr>
-<tr>
-<td valign="top"><b>Pinned windows</b><br><sub>Keep a screenshot open next to your work; copy, save or edit it from there.</sub></td>
-<td valign="top"><b>MCP for agents</b><br><sub>History, images, annotation, and opt-in screenshots and recordings for Claude Code and Codex.</sub></td>
-<td valign="top"><b>Know what agents added</b><br><sub>Items show the agent and session (“Codex #1a2b”); hide them all with one click.</sub></td>
+<td width="33%" valign="top"><b>Paste anywhere</b><br><sub>⌘⇧V, type, Return pastes into the app you were in. ⇧Return pastes plain text.</sub></td>
+<td width="33%" valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry, no network.</sub></td>
+<td width="33%" valign="top"><b>Secrets in scripts</b><br><sub><code>$(pasternak get &lt;id&gt;)</code> puts a secret into a command without showing it, optionally after Touch ID.</sub></td>
 </tr>
 </table>
 
@@ -172,7 +208,7 @@ Any client that takes an `mcpServers` JSON:
 }
 ```
 
-Settings › AI shows these snippets with your real path, ready to copy.
+Settings › AI shows these commands with your real path, ready to copy.
 </details>
 
 | Tool | What it does |

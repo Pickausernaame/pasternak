@@ -150,7 +150,7 @@ private final class ThumbnailPanel: NSPanel {
     var targetScreen: NSScreen?
 }
 
-private struct ThumbnailView: View {
+struct ThumbnailView: View {
     enum Action { case copy, save, edit, pin, close, expired }
     let capture: Capture
     let imageHeight: CGFloat
@@ -366,7 +366,7 @@ enum PinWindow {
     }
 }
 
-private final class PinPanel: NSWindow {
+final class PinPanel: NSWindow {
     private var grab: CGPoint?  // pointer offset from the window origin while dragging
 
     override func cancelOperation(_ sender: Any?) { close() }
@@ -384,11 +384,12 @@ private final class PinPanel: NSWindow {
     }
 }
 
-private struct PinView: View {
+struct PinView: View {
     enum Action { case copy, save, edit, close }
     let image: NSImage
     let drag: (_ ended: Bool) -> Void
     let perform: (Action) -> Void
+    var alwaysShowControls = false  // README images
     @State private var hovering = false
 
     var body: some View {
@@ -399,7 +400,7 @@ private struct PinView: View {
                 .onChanged { _ in drag(false) }
                 .onEnded { _ in drag(true) })
             .overlay(alignment: .bottom) {
-                if hovering {
+                if hovering || alwaysShowControls {
                     HStack(spacing: 2) {
                         button("doc.on.doc", "Copy") { perform(.copy) }
                         button("square.and.arrow.down", "Save…") { perform(.save) }

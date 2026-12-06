@@ -58,9 +58,9 @@ enum Prefs {
 /// Command-line tool installation (symlink in ~/.local/bin, no sudo).
 enum CLIInstaller {
     static var bundledTool: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/pasternak-cli") }
-    static var link: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/pasternak")
-    }
+    /// Replaced by a made-up home only when drawing README images.
+    nonisolated(unsafe) static var home = FileManager.default.homeDirectoryForCurrentUser
+    static var link: URL { home.appendingPathComponent(".local/bin/pasternak") }
 
     static var isInstalled: Bool {
         (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) == bundledTool.path
@@ -76,15 +76,7 @@ enum CLIInstaller {
     }
 
     static var claudeCommand: String { "claude mcp add pasternak -- \(link.path) mcp" }
-    /// ChatGPT for Mac and the Codex CLI share ~/.codex/config.toml.
     static var codexCommand: String { "codex mcp add pasternak -- \(link.path) mcp" }
-    static var codexTOML: String {
-        """
-        [mcp_servers.pasternak]
-        command = "\(link.path)"
-        args = ["mcp"]
-        """
-    }
     static var jsonConfig: String {
         """
         "pasternak": { "command": "\(link.path)", "args": ["mcp"] }
