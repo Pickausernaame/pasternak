@@ -1,8 +1,6 @@
 import AppKit
 import PasternakCore
 
-/// Scrolls the content under a selected area with synthetic scroll-wheel events and stitches the frames.
-/// Stops at the end of the content, on Esc, when frames no longer line up, or at 30 000 px.
 enum ScrollCaptureError: LocalizedError {
     case needsAccessibility
     var errorDescription: String? {
@@ -10,6 +8,8 @@ enum ScrollCaptureError: LocalizedError {
     }
 }
 
+/// Scrolls the content under a selected area with synthetic scroll-wheel events and stitches the frames.
+/// Stops at the end of the content, on Esc, when frames no longer line up, or at 30 000 px.
 @MainActor
 enum ScrollCapture {
     static let maxHeight = 30_000
@@ -70,6 +70,7 @@ enum ScrollCapture {
     }
 
     /// A border around the area and a status pill; Pasternak's windows are excluded from the capture.
+    @MainActor
     private final class HUD {
         private let border: NSPanel
         private let label: NSTextField

@@ -40,7 +40,7 @@ public final class MCPServer {
             return reply(id, result: [
                 "protocolVersion": Self.protocolVersion,
                 "capabilities": ["tools": [String: Any]()],
-                "serverInfo": ["name": "pasternak", "version": "0.3.0"],
+                "serverInfo": ["name": "pasternak", "version": Self.version],
                 "instructions": Self.instructions,
             ])
         case "ping":
@@ -52,6 +52,11 @@ public final class MCPServer {
         default:
             return reply(id, error: -32601, "Method not found: \(method)")
         }
+    }
+
+    /// The app's version: `pasternak mcp` runs from inside Pasternak.app, so its Info.plist is the source.
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
     private func callTool(_ params: [String: Any]) async -> [String: Any] {
