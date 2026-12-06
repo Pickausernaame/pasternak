@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds Pasternak.app into ./build, signs it and installs it into /Applications
 # (pass --no-install to skip the install).
-# Set PASTERNAK_SIGN_IDENTITY to your "Apple Development: …" identity
-# (see: security find-identity -v -p codesigning) for a stable signature.
+# Signs with PASTERNAK_SIGN_IDENTITY if set, else your "Developer ID Application" identity if the
+# Keychain has one (security find-identity -v -p codesigning), else ad hoc.
 set -euo pipefail
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$(dirname "$0")/.."
@@ -22,12 +22,16 @@ xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --app-ic
     --platform macosx --minimum-deployment-target 14.0 \
     --output-partial-info-plist "$(mktemp -d)/icon.plist" >/dev/null
 
-IDENTITY="${PASTERNAK_SIGN_IDENTITY:--}"
-if [ "$IDENTITY" = "-" ]; then
+IDENTITY="${PASTERNAK_SIGN_IDENTITY:-$(security find-identity -v -p codesigning \
+    | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)}"
+SIGN=(--force --options runtime --timestamp)
+if [ -z "$IDENTITY" ]; then
+    IDENTITY=-
+    SIGN=(--force --options runtime)
     echo "warning: ad-hoc signing; macOS will re-ask for Keychain and Accessibility access after every rebuild." >&2
 fi
-codesign --force --options runtime -s "$IDENTITY" "$APP/Contents/MacOS/pasternak-cli"
-codesign --force --options runtime -s "$IDENTITY" "$APP"
+codesign "${SIGN[@]}" -s "$IDENTITY" "$APP/Contents/MacOS/pasternak-cli"
+codesign "${SIGN[@]}" -s "$IDENTITY" "$APP"
 echo "Built $APP"
 
 if [ "${1:-}" != "--no-install" ]; then

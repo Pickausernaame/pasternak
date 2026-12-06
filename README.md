@@ -121,17 +121,8 @@ Pasternak needs **macOS 26 or later** on Apple silicon.
 
 ### Download
 
-1. Download `Pasternak.zip` from [Releases](../../releases) and move `Pasternak.app` to `/Applications`.
-2. Remove the quarantine flag, then open the app:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/Pasternak.app
-```
-
-> [!IMPORTANT]
-> Pasternak is not signed with an Apple Developer ID yet, so macOS blocks it on first launch.
-> The command above is the quickest fix. Without it: open the app once, then go to
-> **System Settings › Privacy & Security** and click **Open Anyway**.
+Download `Pasternak-<version>.dmg` from [Releases](../../releases), open it and drag Pasternak to Applications.
+Pasternak is signed with a Developer ID and notarized by Apple, so it opens like any other app.
 
 ### Build from source
 

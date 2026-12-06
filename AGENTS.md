@@ -13,6 +13,8 @@ read the history and images. No cloud, no network, no third-party dependencies.
 - `swift build` / `swift test` (Swift Testing, `Tests/PasternakCoreTests`).
 - `scripts/bundle.sh` builds a release `.app`, compiles the icon, ad-hoc signs it, installs to
   `/Applications/Pasternak.app` and links `~/.local/bin/pasternak` (`--no-install` to skip).
+- `scripts/release.sh` builds `build/Pasternak-<version>.dmg` (drag-to-Applications window, background from
+  `scripts/dmg/`), signs it with the Developer ID and notarizes it via the `pasternak` notarytool Keychain profile.
 - Ad-hoc signing means macOS forgets Accessibility, Screen Recording and Keychain grants after every rebuild.
 
 ## Layout
