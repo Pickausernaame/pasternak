@@ -318,12 +318,13 @@ extension AppDelegate: NSMenuDelegate {
         let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")
         login.state = launchAtLogin ? .on : .off
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(settingsClicked), keyEquivalent: ",")
-        let shots: [(String, String, Selector)] = [("Capture Area", "1", #selector(captureArea)),
-                                                   ("Capture Window", "2", #selector(captureWindow)),
+        // Must match the global hotkeys registered above.
+        let shots: [(String, String, Selector)] = [("Capture Window", "2", #selector(captureWindow)),
                                                    ("Capture Screen", "3", #selector(captureScreen)),
-                                                   ("Capture Scrolling Window", "4", #selector(captureScrolling)),
+                                                   ("Capture Area", "4", #selector(captureArea)),
                                                    (screenshots?.isRecording == true ? "Stop Recording" : "Record Screen", "5",
-                                                    #selector(recordScreen))]
+                                                    #selector(recordScreen)),
+                                                   ("Capture Scrolling Window", "6", #selector(captureScrolling))]
         let shotItems = shots.map { title, key, action in
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.keyEquivalentModifierMask = [.option, .shift]
