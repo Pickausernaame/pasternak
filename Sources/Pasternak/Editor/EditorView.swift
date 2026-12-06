@@ -3,7 +3,6 @@ import SwiftUI
 
 struct EditorView: View {
     @Bindable var model: EditorModel
-    let copy: () -> Void
     let save: () -> Void
     let done: () -> Void
     @State private var draft: Annotation?
@@ -94,7 +93,6 @@ struct EditorView: View {
                 .keyboardShortcut("z").disabled(!model.canUndo).help("Undo ⌘Z")
             Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
                 .keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!model.canRedo).help("Redo ⌘⇧Z")
-            Button("Copy") { finishText(); copy() }.keyboardShortcut("c")
             Button("Save…") { finishText(); save() }.keyboardShortcut("s")
             Button("Done") { finishText(); done() }.keyboardShortcut(.defaultAction).disabled(model.editingTextID != nil)
         }
@@ -273,9 +271,7 @@ enum EditorWindow {
             rep.size = size
             return rep.representation(using: .png, properties: [:]).map { ($0, size) }
         }
-        let view = EditorView(model: model, copy: {
-            if let (png, size) = export() { deliver(png, size) }
-        }, save: {
+        let view = EditorView(model: model, save: {
             guard let (png, _) = export() else { return }
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.png]

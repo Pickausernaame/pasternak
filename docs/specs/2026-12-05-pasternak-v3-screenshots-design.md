@@ -51,7 +51,7 @@ Not planned at all (user): screen recording / GIF, cloud upload.
 - **Editing:** select, move and delete (⌫) annotations; ⌘Z / ⌘⇧Z.
 - **Remove Background:** Vision foreground-instance mask, gives a transparent PNG. Undoable. "No subject found" if empty.
 - **Output:**
-  - Copy ⌘C, Save… ⌘S, Done ↩ (= copy + close).
+  - Save… ⌘S, Done ↩ (copies to history + clipboard and closes). No separate Copy button (user: Done already copies).
   - The result is a new history item at the top (the original stays) plus the clipboard.
 
 # Step 3: scrolling capture (my calls, user asked to build it)
