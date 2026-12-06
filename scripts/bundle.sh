@@ -34,7 +34,9 @@ IDENTITY="${PASTERNAK_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 
 SIGN=(--force --options runtime --timestamp)
 if [ -z "$IDENTITY" ]; then
     IDENTITY=-
-    SIGN=(--force --options runtime)
+    # No hardened runtime ad hoc: its library validation refuses to load ad-hoc Sparkle.framework (no Team ID).
+    # Only notarization needs the runtime, and that needs a Developer ID anyway.
+    SIGN=(--force)
     echo "warning: ad-hoc signing; macOS will re-ask for Keychain and Accessibility access after every rebuild." >&2
 fi
 # Inside out, no --deep: Sparkle's helpers, the framework, the CLI, then the app.
