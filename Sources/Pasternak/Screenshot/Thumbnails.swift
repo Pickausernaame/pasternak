@@ -162,8 +162,33 @@ private struct ThumbnailView: View {
         Button(action: action) {
             Image(systemName: symbol).frame(width: 26, height: 22)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(HoverButtonStyle())
         .help(help)
+    }
+}
+
+/// Icon button that lights up under the pointer and dips when pressed.
+struct HoverButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HoverBody(configuration: configuration)
+    }
+
+    private struct HoverBody: View {
+        let configuration: ButtonStyle.Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .padding(4)
+                .foregroundStyle(hovering ? Color.primary : Color.primary.opacity(0.75))
+                .background(Color.primary.opacity(configuration.isPressed ? 0.22 : hovering ? 0.12 : 0),
+                            in: RoundedRectangle(cornerRadius: 7))
+                .scaleEffect(configuration.isPressed ? 0.92 : 1)
+                .contentShape(RoundedRectangle(cornerRadius: 7))
+                .onHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+        }
     }
 }
 
