@@ -10,6 +10,7 @@ enum Prefs {
     static let ignoredApps = "ignoredApps"  // [bundle id]
     static let historyMaxItems = "historyMaxItems"  // 0 = unlimited
     static let historyMaxDays = "historyMaxDays"    // 0 = forever
+    static let allowAgentScreenshots = "allowAgentScreenshots"  // MCP take_screenshot
 
     static var maxItems: Int {
         let n = UserDefaults.standard.integer(forKey: historyMaxItems)
@@ -30,6 +31,7 @@ enum Prefs {
             soundOnPaste: false, pasteSound: "Pop",
             confirmSecretReveal: false,
             historyMaxItems: 1000, historyMaxDays: 30,
+            allowAgentScreenshots: false,
         ])
     }
 

@@ -98,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.setData(Data(), forType: NSPasteboard.PasteboardType(CaptureFilter.ownMarkerType))
             pb.writeObjects([item])
         }, authorizeReveal: { item in await Self.authorizeReveal(item) })
+        ai.imageTools = screenshots
         socketServer = SocketServer(service: ai)
         socketServer?.start()
         panel = PanelController(store: store, paster: paster, menu: makeMenuActions())

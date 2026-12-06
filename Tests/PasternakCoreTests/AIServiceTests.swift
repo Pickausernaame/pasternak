@@ -52,4 +52,28 @@ struct AIServiceTests {
             return
         }
     }
+
+    /// Agents draw in the scaled picture's pixels; the app must get them in the original's pixels.
+    @Test func annotateScalesMarksToOriginalAndAddsNewItem() async throws {
+        final class Tools: ImageTools {
+            var marks: [ImageMark] = []
+            func screenshot(app: String?) async throws -> Data { Data() }
+            func annotate(png: Data, marks: [ImageMark]) throws -> Data { self.marks = marks; return Fx.png(width: 9, height: 9) }
+            func didAddImage() {}
+        }
+        let big = AIService.maxImageSide * 2
+        store.add(try #require(Screenshot.historyItem(png: Fx.png(width: big, height: 10), now: Date())))
+        let ai = service()
+        let tools = Tools()
+        ai.imageTools = tools
+        let id = store.items[0].shortID
+        guard case .image(_, _, let width, _) = await ai.handle(.annotate(id: id, marks: [ImageMark(type: .number, x: 100, y: 3)])) else {
+            Issue.record("expected image")
+            return
+        }
+        #expect(width == 9)
+        #expect(tools.marks.first?.x == 200)
+        #expect(store.items.count == 2)
+        #expect(await ai.handle(.annotate(id: id, marks: [ImageMark(type: .arrow, x: 0, y: 0)])) == .error("arrow needs to_x and to_y"))
+    }
 }

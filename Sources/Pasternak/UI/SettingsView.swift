@@ -16,6 +16,7 @@ struct SettingsView: View {
 
     let pane: Pane
     @AppStorage(Prefs.soundOnCopy) private var soundOnCopy = false
+    @AppStorage(Prefs.allowAgentScreenshots) private var allowAgentScreenshots = false
     @AppStorage(Prefs.copySound) private var copySound = "Tink"
     @AppStorage(Prefs.soundOnPaste) private var soundOnPaste = false
     @AppStorage(Prefs.pasteSound) private var pasteSound = "Pop"
@@ -129,6 +130,11 @@ struct SettingsView: View {
                 copyRow("ChatGPT for Mac / Codex (Terminal)", CLIInstaller.codexCommand)
                 copyRow("ChatGPT for Mac / Codex (~/.codex/config.toml)", CLIInstaller.codexTOML)
                 copyRow("Other clients (mcpServers JSON)", CLIInstaller.jsonConfig)
+            }
+            Section {
+                Toggle("Let AI agents take screenshots", isOn: $allowAgentScreenshots)
+                Text("Agents can always see and annotate images already in your history (except ones with secrets). Taking a new screenshot needs this switch; you'll see the usual thumbnail each time, and ignored apps are never captured.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
     }
 

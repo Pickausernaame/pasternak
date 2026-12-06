@@ -19,7 +19,7 @@ struct MCPServerTests {
 
         let list = try object(await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
         let tools = try #require((list["result"] as? [String: Any])?["tools"] as? [[String: Any]])
-        #expect(Set(tools.compactMap { $0["name"] as? String }) == ["list_recent", "search", "get_item", "add_text"])
+        #expect(Set(tools.compactMap { $0["name"] as? String }) == ["list_recent", "search", "get_item", "add_text", "get_image", "take_screenshot", "annotate_image"])
     }
 
     @Test func toolsCallSearch() async throws {
@@ -34,5 +34,20 @@ struct MCPServerTests {
         #expect(result["isError"] as? Bool == false)
         let text = try #require((result["content"] as? [[String: Any]])?.first?["text"] as? String)
         #expect(text.contains("abcd1234"))
+    }
+
+    @Test func imageToolsReturnPictureAndParseMarks() async throws {
+        let summary = ItemSummary(id: "img1", kind: "image", source: "Screenshot", createdAt: "2026-12-05T10:00:00Z",
+                                  preview: "Image", isSecret: false, size: 3, files: nil)
+        let png = Data([1, 2, 3])
+        let mark = ImageMark(type: .arrow, x: 1, y: 2, toX: 30, toY: 40, color: "00FF00")
+        let server = MCPServer(send: { request in
+            request == .annotate(id: "img1", marks: [mark]) ? .image(summary, png: png, width: 10, height: 20) : .error("unexpected")
+        })
+        let out = try object(await server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"annotate_image","arguments":{"id":"img1","marks":[{"type":"arrow","x":1,"y":2,"to_x":30,"to_y":40,"color":"00FF00"}]}}}"#))
+        let content = try #require((out["result"] as? [String: Any])?["content"] as? [[String: Any]])
+        #expect(content.first?["type"] as? String == "image")
+        #expect(content.first?["data"] as? String == png.base64EncodedString())
+        #expect((content.last?["text"] as? String)?.contains("\"width\":10") == true)
     }
 }

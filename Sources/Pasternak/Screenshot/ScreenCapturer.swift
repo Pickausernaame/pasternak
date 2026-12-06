@@ -25,12 +25,15 @@ enum CaptureError: Error { case displayNotFound, windowNotFound }
 
 /// ScreenCaptureKit wrappers. Pasternak's own windows are never captured.
 enum ScreenCapturer {
-    static func freeze(_ display: DisplayInfo) async throws -> CGImage {
+    /// The whole display; windows of `hiddenApps` (bundle ids) are left out too.
+    static func freeze(_ display: DisplayInfo, hiddenApps: Set<String> = []) async throws -> CGImage {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let scDisplay = content.displays.first(where: { $0.displayID == display.id }) else {
             throw CaptureError.displayNotFound
         }
-        let own = content.windows.filter { $0.owningApplication?.processID == getpid() }
+        let own = content.windows.filter {
+            $0.owningApplication?.processID == getpid() || hiddenApps.contains($0.owningApplication?.bundleIdentifier ?? "")
+        }
         let config = SCStreamConfiguration()
         config.width = Int(display.frame.width * display.scale)
         config.height = Int(display.frame.height * display.scale)

@@ -26,7 +26,7 @@ public final class MCPServer {
             return reply(id, result: [
                 "protocolVersion": Self.protocolVersion,
                 "capabilities": ["tools": [String: Any]()],
-                "serverInfo": ["name": "pasternak", "version": "0.2.0"],
+                "serverInfo": ["name": "pasternak", "version": "0.3.0"],
                 "instructions": Self.instructions,
             ])
         case "ping":
@@ -55,6 +55,19 @@ public final class MCPServer {
         case "add_text":
             guard let text = args["text"] as? String else { return toolError("Missing 'text'") }
             request = .addText(text)
+        case "get_image":
+            guard let id = args["id"] as? String else { return toolError("Missing 'id'") }
+            request = .getImage(id: id)
+        case "take_screenshot":
+            request = .screenshot(app: (args["app"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+        case "annotate_image":
+            guard let id = args["id"] as? String else { return toolError("Missing 'id'") }
+            guard let raw = args["marks"], JSONSerialization.isValidJSONObject(raw),
+                  let data = try? JSONSerialization.data(withJSONObject: raw),
+                  let marks = try? JSONDecoder().decode([ImageMark].self, from: data) else {
+                return toolError("'marks' must be an array of marks (see the tool's schema)")
+            }
+            request = .annotate(id: id, marks: marks)
         default:
             return toolError("Unknown tool")
         }
@@ -65,6 +78,8 @@ public final class MCPServer {
             case .items(let items): return toolResult(["items": items])
             case .item(let item, let text, let shell):
                 return toolResult(ItemPayload(item: item, text: text, useInShell: shell))
+            case .image(let item, let png, let width, let height):
+                return imageResult(png, about: ImagePayload(item: item, width: width, height: height))
             }
         } catch {
             return toolError(String(describing: error))
@@ -79,6 +94,19 @@ public final class MCPServer {
             case item, text
             case useInShell = "use_in_shell"
         }
+    }
+
+    private struct ImagePayload: Encodable {
+        var item: ItemSummary
+        var width: Int
+        var height: Int
+    }
+
+    private func imageResult(_ png: Data, about value: some Encodable) -> [String: Any] {
+        var result = toolResult(value)
+        let text = (result["content"] as? [[String: Any]]) ?? []
+        result["content"] = [["type": "image", "data": png.base64EncodedString(), "mimeType": "image/png"]] + text
+        return result
     }
 
     private func toolResult(_ value: some Encodable) -> [String: Any] {
@@ -108,7 +136,9 @@ public final class MCPServer {
     static let instructions = """
     Pasternak is the user's clipboard history. Items marked is_secret show only a masked preview \
     (e.g. "sk-*****Xy"); their values are never returned. To use a secret in a shell command or script, \
-    insert the substitution from use_in_shell, e.g. $(pasternak get 1a2b3c4d), and run it — never ask for the value.
+    insert the substitution from use_in_shell, e.g. $(pasternak get 1a2b3c4d), and run it — never ask for the value. \
+    Images: get_image and take_screenshot return the picture plus its width and height; annotate_image coordinates \
+    are pixels of that picture, origin top-left. Annotating adds a new item and leaves the original unchanged.
     """
 
     static var tools: [[String: Any]] { [
@@ -139,6 +169,38 @@ public final class MCPServer {
             "name": "add_text",
             "description": "Add text as the newest clipboard history item and put it on the system clipboard. Existing items are never changed.",
             "inputSchema": ["type": "object", "properties": ["text": ["type": "string"]], "required": ["text"]],
+        ],
+        [
+            "name": "get_image",
+            "description": "Get an image item from the history as a picture you can look at (scaled to at most 1568 px). Returns its width and height. Images that contain a secret are not shared.",
+            "inputSchema": ["type": "object", "properties": ["id": ["type": "string"]], "required": ["id"]],
+            "annotations": ["readOnlyHint": true],
+        ],
+        [
+            "name": "take_screenshot",
+            "description": "Take a screenshot of the screen under the pointer, or of one app's front window, and add it to the history (not the clipboard). The user must allow this in Pasternak Settings; apps on the user's ignored list are never captured.",
+            "inputSchema": ["type": "object", "properties": [
+                "app": ["type": "string", "description": "App name or bundle id, e.g. Safari. Omit for the whole screen."],
+            ]],
+        ],
+        [
+            "name": "annotate_image",
+            "description": "Draw arrows, rectangles, text, numbered markers or blur (pixelate to hide private details) on an image item. Coordinates are pixels of the picture get_image/take_screenshot returned, origin top-left. Adds the result as a new history item and returns it.",
+            "inputSchema": ["type": "object", "properties": [
+                "id": ["type": "string"],
+                "marks": ["type": "array", "minItems": 1, "items": ["type": "object", "properties": [
+                    "type": ["type": "string", "enum": ["arrow", "rect", "text", "blur", "number"]],
+                    "x": ["type": "number", "description": "Arrow tail, rect/blur/text top-left, or number center"],
+                    "y": ["type": "number"],
+                    "to_x": ["type": "number", "description": "Arrow head (arrow only)"],
+                    "to_y": ["type": "number"],
+                    "width": ["type": "number", "description": "rect and blur"],
+                    "height": ["type": "number"],
+                    "text": ["type": "string", "description": "text only"],
+                    "number": ["type": "integer", "description": "number only; default 1, 2, 3… in order"],
+                    "color": ["type": "string", "description": "Hex like FF3B30 (default red)"],
+                ], "required": ["type", "x", "y"]]],
+            ], "required": ["id", "marks"]],
         ],
     ] }
 }

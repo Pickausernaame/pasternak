@@ -169,7 +169,11 @@ final class EditorModel {
     }
 
     /// The final picture: base image with every annotation burned in.
-    func render() -> CGImage? {
+    func render() -> CGImage? { AnnotationRenderer.render(base: base, annotations) }
+}
+
+extension AnnotationRenderer {
+    static func render(base: CGImage, _ annotations: [Annotation]) -> CGImage? {
         let w = base.width, h = base.height
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,

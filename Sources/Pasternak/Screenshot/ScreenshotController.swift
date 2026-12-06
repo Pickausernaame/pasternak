@@ -103,14 +103,19 @@ final class ScreenshotController {
         }
     }
 
-    private func deliver(_ image: CGImage, scale: CGFloat, screen: NSScreen) {
+    private static func capture(_ image: CGImage, scale: CGFloat) -> Capture? {
         let rep = NSBitmapImageRep(cgImage: image)
         let pointSize = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
         rep.size = pointSize  // 144 dpi on Retina, so apps paste it at the right size
-        guard let png = rep.representation(using: .png, properties: [:]) else { return }
+        guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
         let nsImage = NSImage(size: pointSize)
         nsImage.addRepresentation(rep)
-        let capture = Capture(png: png, image: nsImage, pointSize: pointSize)
+        return Capture(png: png, image: nsImage, pointSize: pointSize)
+    }
+
+    private func deliver(_ image: CGImage, scale: CGFloat, screen: NSScreen) {
+        guard let capture = Self.capture(image, scale: scale) else { return }
+        let png = capture.png
         if let item = Screenshot.historyItem(png: png, now: Date()) {
             store.add(item)
             didAdd()
@@ -134,4 +139,77 @@ final class ScreenshotController {
         }
         return false
     }
+}
+
+/// MCP: agents take screenshots (only if the user allowed it) and draw on images.
+extension ScreenshotController: ImageTools {
+    func screenshot(app: String?) async throws -> Data {
+        guard Prefs.bool(Prefs.allowAgentScreenshots) else {
+            throw AIError("The user has not allowed agents to take screenshots (Pasternak Settings › AI). Ask them to turn it on, or to take the screenshot themselves with ⌥⇧1.")
+        }
+        guard CGPreflightScreenCaptureAccess() else {
+            throw AIError("Pasternak has no Screen Recording permission. The user can grant it in System Settings › Privacy & Security.")
+        }
+        guard !busy else { throw AIError("A screenshot is already in progress") }
+        busy = true
+        defer { busy = false }
+        let ignored = Prefs.ignoredBundleIDs
+        let screens = NSScreen.screens
+        let displays = screens.map(DisplayInfo.init)
+        let image: CGImage
+        let index: Int
+        if let app {
+            let q = app.lowercased()
+            let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+            guard let running = apps.first(where: { $0.localizedName?.lowercased() == q || $0.bundleIdentifier?.lowercased() == q })
+                    ?? apps.first(where: { $0.localizedName?.lowercased().contains(q) == true }) else {
+                throw AIError("No running app called \(app)")
+            }
+            let name = running.localizedName ?? app
+            if let id = running.bundleIdentifier, ignored.contains(id) {
+                throw AIError("\(name) is on the user's ignored list and is never captured")
+            }
+            guard let target = ScreenCapturer.windowTargets().first(where: { $0.pid == running.processIdentifier }) else {
+                throw AIError("\(name) has no window on screen")
+            }
+            index = displays.firstIndex { $0.frame.intersects(target.frame) } ?? 0
+            image = try await ScreenCapturer.capture(window: target.id, scale: displays[index].scale)
+        } else {
+            index = displays.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
+            image = try await ScreenCapturer.freeze(displays[index], hiddenApps: ignored)
+        }
+        guard let capture = Self.capture(image, scale: displays[index].scale) else { throw AIError("Could not encode the screenshot") }
+        thumbnails.show(capture, on: screens[index])  // the user always sees what an agent captured
+        return capture.png
+    }
+
+    func annotate(png: Data, marks: [ImageMark]) throws -> Data {
+        guard let rep = NSBitmapImageRep(data: png), let base = rep.cgImage else { throw AIError("Could not read the image") }
+        let scale = rep.size.width > 0 ? max(1, CGFloat(rep.pixelsWide) / rep.size.width) : 1
+        let width = EditorModel.widths[1] * scale
+        var counter = 0
+        let annotations = marks.map { m -> Annotation in
+            let p = CGPoint(x: m.x, y: m.y)
+            let box = CGRect(x: m.x, y: m.y, width: m.width ?? 0, height: m.height ?? 0)
+            let shape: Annotation.Shape
+            switch m.type {
+            case .arrow: shape = .arrow(p, CGPoint(x: m.toX ?? m.x, y: m.toY ?? m.y))
+            case .rect: shape = .rect(box)
+            case .blur: shape = .blur(box)
+            case .text: shape = .text(p, m.text ?? "")
+            case .number:
+                counter += 1
+                shape = .number(p, m.number ?? counter)
+            }
+            let color = m.color.flatMap { NSColor(hex: $0) } ?? NSColor(hex: "FF3B30")!
+            return Annotation(shape: shape, color: color, width: width)
+        }
+        guard let out = AnnotationRenderer.render(base: base, annotations) else { throw AIError("Could not draw on the image") }
+        let outRep = NSBitmapImageRep(cgImage: out)
+        outRep.size = rep.size
+        guard let data = outRep.representation(using: .png, properties: [:]) else { throw AIError("Could not encode the image") }
+        return data
+    }
+
+    func didAddImage() { didAdd() }
 }

@@ -72,3 +72,15 @@ Not planned at all (user): screen recording / GIF, cloud upload.
 - **Stops when:** the content no longer moves (end of page), Esc, no reliable overlap (keeps what it has), or 30 000 px height.
 - **Result:** same delivery as other screenshots (history + clipboard + thumbnail).
 - **Test (key risk):** synthetic tall image with a sticky header and footer, scrolled by uneven steps, stitches back to the exact original.
+
+# Step 4: images over MCP (user asked)
+- **get_image {id}:** the image item as an MCP image block (PNG, scaled to a 1568 px long side) plus its width/height.
+  Image items flagged as containing a secret (by OCR) are refused.
+- **take_screenshot {app?}:** the screen under the pointer, or the front window of an app (name or bundle id).
+  - Off by default: Settings › AI › "Let AI agents take screenshots".
+  - The usual thumbnail appears every time, so the user sees what was captured.
+  - Ignored apps are never captured (refused by name, hidden from full-screen shots).
+  - Goes to history only, not the clipboard.
+- **annotate_image {id, marks[]}:** arrow / rect / text / blur / number, colors as hex. Coordinates are pixels of the
+  picture the agent was given (scaled back to the original). Drawn with the editor's renderer, stored as a new item;
+  the original stays.
