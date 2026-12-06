@@ -50,3 +50,19 @@ struct PasterTests {
         #expect(pb.data(forType: .rtf) == nil)
     }
 }
+
+/// A secret survives one paste: after ⌘V the clipboard is cleared, unless something else was copied meanwhile.
+@MainActor @Test func secretIsClearedFromClipboardAfterOnePaste() async {
+    let pb = NSPasteboard(name: .init("pasternak-test-\(UUID())"))
+    let guardian = SecretPasteGuard(pasteboard: pb)
+    pb.clearContents(); pb.setString("ghp_secret", forType: .string)
+    guardian.secretWasCopied()
+    await guardian.didPaste(after: .zero)
+    #expect(pb.string(forType: .string) == nil)
+
+    pb.clearContents(); pb.setString("ghp_secret", forType: .string)
+    guardian.secretWasCopied()
+    pb.clearContents(); pb.setString("something else", forType: .string)
+    await guardian.didPaste(after: .zero)
+    #expect(pb.string(forType: .string) == "something else")
+}

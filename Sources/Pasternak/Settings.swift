@@ -12,6 +12,7 @@ enum Prefs {
     static let historyMaxDays = "historyMaxDays"    // 0 = forever
     static let allowAgentScreenshots = "allowAgentScreenshots"  // MCP take_screenshot
     static let hideAgentItems = "hideAgentItems"  // panel filter next to search
+    static let clearSecretsAfterPaste = "clearSecretsAfterPaste"  // secrets survive one ⌘V on the clipboard
 
     static var maxItems: Int {
         let n = UserDefaults.standard.integer(forKey: historyMaxItems)
@@ -33,6 +34,7 @@ enum Prefs {
             confirmSecretReveal: false,
             historyMaxItems: 1000, historyMaxDays: 30,
             allowAgentScreenshots: false,
+            clearSecretsAfterPaste: true,
         ])
     }
 

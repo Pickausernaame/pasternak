@@ -33,6 +33,7 @@ Three SwiftPM targets (`Package.swift`):
   `history.sealed` + `blobs/`), `KeyProvider` (256-bit key in the login Keychain), `BlobStore`, `FuzzyMatch`.
 - `Panel/`: `PanelViewModel`, `PanelCommand` — keyboard-driven ribbon logic, decoupled from NSEvent.
 - `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility).
+- `Paste/SecretPasteGuard.swift`: clears a secret from the system clipboard after one ⌘V (history keeps it).
 - `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture).
 - `Recording/GIFEncoder.swift`: video → GIF (identical frames merged), stills and poster frames.
 - `AI/`: `SocketProtocol` (`AIRequest`/`AIResponse`/`ImageMark`), `AIService` (answers requests against the

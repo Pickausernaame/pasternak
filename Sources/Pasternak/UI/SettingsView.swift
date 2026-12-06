@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.soundOnPaste) private var soundOnPaste = false
     @AppStorage(Prefs.pasteSound) private var pasteSound = "Pop"
     @AppStorage(Prefs.confirmSecretReveal) private var confirmReveal = false
+    @AppStorage(Prefs.clearSecretsAfterPaste) private var clearAfterPaste = true
     @State private var ignored: [String]
     @State private var ignoredSelection: String?
     @AppStorage(Prefs.historyMaxItems) private var maxItems = 1000
@@ -113,6 +114,11 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var secrets: some View {
+            Section {
+                Toggle("Clear secrets from the clipboard after one paste", isOn: $clearAfterPaste)
+                Text("After ⌘V the clipboard is emptied. The secret stays in Pasternak's history, masked, so you can paste it again from there. Pasting from the Edit menu isn't detected.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("Ask with Touch ID before scripts read a secret", isOn: $confirmReveal)
                 Text("Applies to `pasternak get`. AI clients only ever see masked secrets, like sk-*****Xy.")

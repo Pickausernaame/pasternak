@@ -13,6 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var saver: HistorySaver?
     private var monitor: ClipboardMonitor!
     private var paster: Paster!
+    private let secretGuard = SecretPasteGuard()
+    private var pasteKeyMonitor: Any?
     private var panel: PanelController!
     private var hotKey: HotKey?
     private var screenshotKeys: [HotKey] = []
@@ -70,8 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: .ignoredAppsChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.monitor.filter.ignoredBundleIDs = Prefs.ignoredBundleIDs }
         }
-        monitor.onCapture = { [weak self] _ in
+        monitor.onCapture = { [weak self] item in
             Prefs.playIfEnabled(toggle: Prefs.soundOnCopy, sound: Prefs.copySound)
+            if item.isSecret { self?.armSecretGuard() }
             self?.recognizePendingImages()
         }
         recognizePendingImages()  // images saved before OCR existed
@@ -87,6 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.start()
 
         paster = Paster(store: store)
+        paster.secretGuard = secretGuard
+        watchPasteKey()
         settings = SettingsWindowController(
             launchAtLogin: { SMAppService.mainApp.status == .enabled },
             setLaunchAtLogin: { [weak self] on in self?.setLaunchAtLogin(on) ?? false })
@@ -191,6 +196,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func togglePause() { monitor.isPaused.toggle() }
+
+    // MARK: Secrets survive one paste
+
+    private func armSecretGuard() {
+        secretGuard.isEnabled = Prefs.bool(Prefs.clearSecretsAfterPaste)
+        secretGuard.secretWasCopied()
+    }
+
+    /// Sees ⌘V in other apps (needs Accessibility; without it secrets simply stay on the clipboard).
+    /// Key code 9 is V on QWERTY and on Cyrillic layouts; the character covers layouts like Dvorak.
+    private func watchPasteKey() {
+        pasteKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.modifierFlags.contains(.command),
+                  event.keyCode == UInt16(kVK_ANSI_V) || event.charactersIgnoringModifiers?.lowercased() == "v" else { return }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.secretGuard.isEnabled = Prefs.bool(Prefs.clearSecretsAfterPaste)
+                Task { await self.secretGuard.didPaste() }
+            }
+        }
+    }
 
     private func confirmClear() {
         let a = NSAlert()

@@ -47,7 +47,7 @@ Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/secrets-dark.png">
   <img src="docs/assets/secrets-light.png" alt="A screenshot card and a GitHub token shown masked" width="100%">
 </picture>
-<br><b>Secrets masked</b><br><sub>API keys and tokens are recognized and hidden; agents never get them.</sub>
+<br><b>Secrets masked</b><br><sub>API keys and tokens are recognized and hidden, agents never get them, and the clipboard forgets them after one paste.</sub>
 </td>
 <td valign="top">
 <picture>
@@ -243,6 +243,8 @@ mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
 - Pasternak makes no network requests: no cloud sync, no analytics, no update checks.
 - OCR and background removal run on device (Apple Vision).
 - Copies that password managers mark as concealed are stored as secrets, masked everywhere.
+- A secret survives one paste: after ⌘V Pasternak empties the clipboard. It stays in history, masked,
+  so you can paste it again from there. Turn this off in **Settings › Secrets**.
   Add any app to **Settings › History › Ignored Apps** to never store what you copy there.
 - The MCP server talks to the app over a Unix socket that only your user can open.
 
