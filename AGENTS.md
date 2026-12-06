@@ -64,6 +64,9 @@ Three SwiftPM targets (`Package.swift`):
 ### Other
 - `skills/pasternak/SKILL.md`: a Claude Code skill for *using* Pasternak's MCP tools (not for developing it).
   Update it when tools or their arguments change.
+- `.agents/skills/pasternak-release/SKILL.md` (linked from `.claude/skills/`): how agents build, notarize and
+  publish releases and deploy pasternak.app, with prerequisites and fixes. Read it before any release or site
+  deploy; update it when `release.sh`, `deploy-site.sh` or the signing setup changes.
 - `docs/assets/`: README images, rendered from the real views with made-up data:
   `swift build && .build/debug/Pasternak --render-assets docs/assets` (`AssetRenderer.swift`, debug builds only).
 
