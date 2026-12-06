@@ -3,11 +3,23 @@ import PasternakCore
 
 /// Scrolls the content under a selected area with synthetic scroll-wheel events and stitches the frames.
 /// Stops at the end of the content, on Esc, when frames no longer line up, or at 30 000 px.
+enum ScrollCaptureError: LocalizedError {
+    case needsAccessibility
+    var errorDescription: String? {
+        "Scrolling capture needs Accessibility access (System Settings › Privacy & Security › Accessibility)."
+    }
+}
+
 @MainActor
 enum ScrollCapture {
     static let maxHeight = 30_000
 
     static func run(_ rect: CGRect, on display: DisplayInfo) async throws -> CGImage? {
+        // Without Accessibility macOS silently drops the synthetic scroll events and only one frame is captured.
+        guard SystemAccessibility().isTrusted(prompt: true) else {
+            log.notice("Scrolling capture: no Accessibility access, asked for it")
+            throw ScrollCaptureError.needsAccessibility
+        }
         let hud = HUD(around: rect)
         defer { hud.close() }
         let mainHeight = NSScreen.screens.first?.frame.height ?? 0
@@ -30,7 +42,10 @@ enum ScrollCapture {
                 hud.update(height: stitcher.height)
             case .unchanged:
                 stillFrames += 1
-                if stillFrames >= 2 { return stitcher.image() }  // end of the page
+                if stillFrames >= 2 {  // end of the page
+                    log.notice("Scrolling capture: content stopped moving at \(stitcher.height, privacy: .public) px")
+                    return stitcher.image()
+                }
             case .mismatch:
                 log.notice("Scrolling capture: frames stopped lining up at \(stitcher.height, privacy: .public) px")
                 return stitcher.image()
