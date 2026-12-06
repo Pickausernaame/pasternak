@@ -1,0 +1,194 @@
+<div align="center">
+
+<img src="Resources/AppIcon-1024.png" alt="Pasternak icon" width="128">
+
+# Pasternak
+
+**The AI-native clipboard and screenshot tool for macOS.**<br>
+Local, encrypted, and ready for Claude Code and Codex over MCP.
+
+![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
+![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
+![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+</div>
+
+<!-- Hero: an 8–10 s GIF (copy → ⌘⇧V → type to search → paste), light and dark variants:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.gif">
+  <img src="docs/assets/hero-light.gif" alt="Pasternak in action" width="100%">
+</picture>
+-->
+
+## Why Pasternak
+
+- **One app instead of three.** Clipboard history, screenshots and an annotation editor in a single native menu-bar app.
+- **Your agents can see what you copied.** Claude Code, Codex and any MCP client can search your history, look at
+  screenshots and draw on them: "take the error I copied a minute ago", "circle the broken button".
+- **Secrets stay secret.** Tokens and passwords are detected and masked. Agents never get their values,
+  and the history never leaves your Mac.
+
+## Features
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>Fuzzy history</b><br><sub>⌘⇧V, start typing, press Return. Text, links, files, images, rich text.</sub></td>
+<td width="33%" valign="top"><b>Pins</b><br><sub>Keep important items forever; limits and cleanup never touch them.</sub></td>
+<td width="33%" valign="top"><b>Text in images</b><br><sub>On-device OCR makes screenshots searchable by the words in them.</sub></td>
+</tr>
+<tr>
+<td valign="top"><b>Secrets masked</b><br><sub>API keys, tokens and private keys are recognized and shown as <code>sk-*****Xy</code>.</sub></td>
+<td valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry, no network.</sub></td>
+<td valign="top"><b>Any screenshot</b><br><sub>Area, window, full screen, and scrolling capture of a whole window.</sub></td>
+</tr>
+<tr>
+<td valign="top"><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps, pixelate, remove background.</sub></td>
+<td valign="top"><b>Pinned windows</b><br><sub>Keep a screenshot open next to your work; copy, save or edit it from there.</sub></td>
+<td valign="top"><b>MCP for agents</b><br><sub>History, images, annotation and opt-in screenshots for Claude Code and Codex.</sub></td>
+</tr>
+</table>
+
+## Install
+
+Pasternak needs **macOS 26 or later** on Apple silicon.
+
+### Download
+
+1. Download `Pasternak.zip` from [Releases](../../releases) and move `Pasternak.app` to `/Applications`.
+2. Remove the quarantine flag, then open the app:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Pasternak.app
+```
+
+> [!IMPORTANT]
+> Pasternak is not signed with an Apple Developer ID yet, so macOS blocks it on first launch.
+> The command above is the quickest fix. Without it: open the app once, then go to
+> **System Settings › Privacy & Security** and click **Open Anyway**.
+
+### Build from source
+
+Requires Xcode 26.
+
+```bash
+git clone https://github.com/Pickausernaame/pasternak.git
+cd pasternak
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer scripts/bundle.sh
+```
+
+This builds `Pasternak.app`, installs it to `/Applications` and links the `pasternak` command to `~/.local/bin`.
+Pass `--no-install` to only build into `build/`.
+
+## Permissions
+
+| Permission | Why | Without it |
+|---|---|---|
+| Accessibility | Pasting into the app you were in (sends ⌘V); scrolling a window during scrolling capture | Items are copied to the clipboard and you paste yourself |
+| Screen & System Audio Recording | Screenshots | Screenshots are unavailable |
+| Keychain | Stores the key that encrypts your history | Pasternak can't open the history |
+
+Unsigned builds are a new app to macOS every time they change, so after an update macOS asks for these again.
+
+## Usage
+
+| Shortcut | Action |
+|---|---|
+| ⌘⇧V | Open history |
+| ⌥⇧1 / ⌥⇧2 / ⌥⇧3 | Screenshot of an area / a window / the full screen |
+| ⌥⇧4 | Scrolling screenshot of a window |
+
+In the history panel:
+
+| Key | Action |
+|---|---|
+| Type | Search |
+| ← → | Move between items |
+| Return / ⇧Return | Paste / paste as plain text |
+| ⌘1…⌘9 | Paste item 1…9 |
+| ⌘P | Pin or unpin |
+| ⌘S | Mark or unmark as secret |
+| ⌘E | Edit an image |
+| ⌘⌫ | Delete |
+| Right-click an image | Edit, Save…, Open in Window |
+
+After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.
+
+## MCP server
+
+Install the command-line tool from **Settings › AI** (or let `scripts/bundle.sh` do it), then add the server to your client:
+
+```bash
+claude mcp add pasternak -- ~/.local/bin/pasternak mcp
+```
+
+<details>
+<summary>Codex and other clients</summary>
+
+```bash
+codex mcp add pasternak -- ~/.local/bin/pasternak mcp
+```
+
+Any client that takes an `mcpServers` JSON:
+
+```json
+{
+  "mcpServers": {
+    "pasternak": { "command": "/Users/you/.local/bin/pasternak", "args": ["mcp"] }
+  }
+}
+```
+
+Settings › AI shows these snippets with your real path, ready to copy.
+</details>
+
+| Tool | What it does |
+|---|---|
+| `list_recent` | Latest history items |
+| `search` | Search by text, link, file name or source app |
+| `get_item` | One item in full |
+| `add_text` | Put text on the clipboard and into history |
+| `get_image` | An image item as a picture the agent can look at |
+| `annotate_image` | Draw arrows, boxes, text, numbers or pixelation; saved as a new item |
+| `take_screenshot` | Full screen or one app's window. **Off by default**: turn on in Settings › AI |
+
+**Secrets are never returned.** Agents see a mask and a `$(pasternak get <id>)` substitution they can put in a shell
+command, so the value goes straight from Pasternak to the command. `pasternak get` can require Touch ID.
+Images whose text contains a secret are not shared. When an agent takes a screenshot you always see the thumbnail,
+and apps on your ignored list are never captured.
+
+## Privacy and security
+
+- Everything lives in `~/Library/Application Support/Pasternak/`, encrypted with AES-GCM.
+  The key is in your login Keychain and never leaves your Mac.
+- Pasternak makes no network requests: no cloud sync, no analytics, no update checks.
+- OCR and background removal run on device (Apple Vision).
+- Copies that password managers mark as concealed are stored as secrets, masked everywhere.
+  Add any app to **Settings › History › Ignored Apps** to never store what you copy there.
+- The MCP server talks to the app over a Unix socket that only your user can open.
+
+Found a security issue? Please use [private vulnerability reporting](../../security/advisories/new) instead of a public issue.
+
+## FAQ
+
+**Why macOS 26 only?** Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs, and it's a one-person project.
+
+**Why isn't it signed?** Signing and notarization need a paid Apple Developer account. It's planned.
+
+**How do I delete everything?** Quit Pasternak, delete `~/Library/Application Support/Pasternak/`
+and the `local.pasternak.app` item in Keychain Access.
+
+## Contributing
+
+Issues and pull requests are welcome. For anything bigger than a fix, open an issue first.
+Coding agents: start with [AGENTS.md](AGENTS.md).
+
+```bash
+swift build
+swift test
+```
+
+## License
+
+[MIT](LICENSE). Secret detection rules are derived from [gitleaks](https://github.com/gitleaks/gitleaks) (MIT);
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
