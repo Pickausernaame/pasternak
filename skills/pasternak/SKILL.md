@@ -29,7 +29,7 @@ a substitution such as `$(pasternak get 1a2b3c4d)`.
   describing or annotating it. Images whose text contains a secret are refused; tell the user why.
 - `take_screenshot {app?}`: whole screen under the pointer, or the front window of an app (`"Safari"`, a bundle id).
   It is **off by default**. If it fails because it is not allowed, ask the user to turn on
-  Settings › AI › "Let AI agents take screenshots", or to take one themselves with ⌥⇧1 (area) / ⌥⇧2 (window)
+  Settings › AI › "Let AI agents take screenshots", or to take one themselves with ⌥⇧4 (area) / ⌥⇧2 (window)
   and then use `list_recent`. Don't take screenshots the user didn't ask for: they see a thumbnail each time.
 - Screenshots and annotations go to history, not the clipboard. Use `add_text` only for text.
 

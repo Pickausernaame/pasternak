@@ -72,7 +72,7 @@ public final class Paster {
         }
         pasteboard.clearContents()
         pasteboard.writeObjects(items)
-        if item.isSecret { secretGuard?.secretWasCopied() }
+        if item.isSecret { secretGuard?.secretWasWritten() }
     }
 
     public func paste(_ item: ClipItem, plainText: Bool) async -> PasteResult {

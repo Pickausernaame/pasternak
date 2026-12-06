@@ -161,8 +161,10 @@ Unsigned builds are a new app to macOS every time they change, so after an updat
 | Shortcut | Action |
 |---|---|
 | ⌘⇧V | Open history |
-| ⌥⇧1 / ⌥⇧2 / ⌥⇧3 | Screenshot of an area / a window / the full screen |
-| ⌥⇧4 | Scrolling screenshot of a window |
+| ⌥⇧4 | Screenshot of an area (Space switches to a window), as ⌘⇧4 in macOS |
+| ⌥⇧3 | Screenshot of the full screen, as ⌘⇧3 |
+| ⌥⇧2 | Screenshot of a window |
+| ⌥⇧6 | Scrolling screenshot of a window |
 | ⌥⇧5 | Record an area or a window to MP4; press again or click Stop to finish |
 
 In the history panel:
@@ -244,7 +246,8 @@ mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
 - OCR and background removal run on device (Apple Vision).
 - Copies that password managers mark as concealed are stored as secrets, masked everywhere.
 - A secret survives one paste: after ⌘V Pasternak empties the clipboard. It stays in history, masked,
-  so you can paste it again from there. Turn this off in **Settings › Secrets**.
+  so you can paste it again from there. **Settings › Secrets** can instead take recognized keys and tokens
+  off the clipboard the moment you copy them (paste them from Pasternak), or leave the clipboard alone.
   Add any app to **Settings › History › Ignored Apps** to never store what you copy there.
 - The MCP server talks to the app over a Unix socket that only your user can open.
 

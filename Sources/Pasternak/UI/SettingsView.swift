@@ -1,4 +1,5 @@
 import AppKit
+import PasternakCore
 import SwiftUI
 
 struct SettingsView: View {
@@ -21,7 +22,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.soundOnPaste) private var soundOnPaste = false
     @AppStorage(Prefs.pasteSound) private var pasteSound = "Pop"
     @AppStorage(Prefs.confirmSecretReveal) private var confirmReveal = false
-    @AppStorage(Prefs.clearSecretsAfterPaste) private var clearAfterPaste = true
+    @AppStorage(Prefs.secretClipboardMode) private var secretMode = SecretClipboardMode.afterOnePaste.rawValue
     @State private var ignored: [String]
     @State private var ignoredSelection: String?
     @AppStorage(Prefs.historyMaxItems) private var maxItems = 1000
@@ -115,9 +116,12 @@ struct SettingsView: View {
 
     @ViewBuilder private var secrets: some View {
             Section {
-                Toggle("Clear secrets from the clipboard after one paste", isOn: $clearAfterPaste)
-                Text("After ⌘V the clipboard is emptied. The secret stays in Pasternak's history, masked, so you can paste it again from there. Pasting from the Edit menu isn't detected.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Picker("Secrets on the clipboard", selection: $secretMode) {
+                    Text("Keep until something else is copied").tag(SecretClipboardMode.keep.rawValue)
+                    Text("Clear after one paste").tag(SecretClipboardMode.afterOnePaste.rawValue)
+                    Text("Remove right away").tag(SecretClipboardMode.removeRightAway.rawValue)
+                }
+                Text(secretModeHelp).font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Ask with Touch ID before scripts read a secret", isOn: $confirmReveal)
@@ -147,6 +151,17 @@ struct SettingsView: View {
                 Text("Agents can always see and annotate images already in your history (except ones with secrets). Taking a new screenshot or recording needs this switch; you'll see the usual thumbnail (and the red outline with a Stop button while recording), and ignored apps are never captured.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+    }
+
+    private var secretModeHelp: String {
+        switch SecretClipboardMode(rawValue: secretMode) ?? .afterOnePaste {
+        case .keep:
+            "Secrets stay on the clipboard like anything else. History keeps them masked."
+        case .afterOnePaste:
+            "After ⌘V the clipboard is emptied. The secret stays in history, masked, so you can paste it again from there. Pasting from the Edit menu isn't detected."
+        case .removeRightAway:
+            "Tokens and keys Pasternak recognizes are taken off the clipboard as soon as you copy them; paste them from Pasternak (⌘⇧V), after which they last one paste. Passwords copied from a password manager are left to it."
+        }
     }
 
     private func soundRow(_ title: String, isOn: Binding<Bool>, sound: Binding<String>) -> some View {

@@ -1,7 +1,7 @@
 import AppKit
 import PasternakCore
 
-/// ⌥⇧1 area · ⌥⇧2 window · ⌥⇧3 full screen · ⌥⇧4 scrolling window → history + clipboard + floating thumbnail.
+/// ⌥⇧4 area · ⌥⇧2 window · ⌥⇧3 full screen · ⌥⇧6 scrolling window → history + clipboard + floating thumbnail.
 @MainActor
 final class ScreenshotController {
     enum Kind { case area, window, fullScreen, scrolling, recording }
@@ -255,7 +255,7 @@ extension ScreenshotController: ImageTools {
 
     private func checkAgentCapture() throws {
         guard Prefs.bool(Prefs.allowAgentScreenshots) else {
-            throw AIError("The user has not allowed agents to take screenshots or recordings (Pasternak Settings › AI). Ask them to turn it on, or to capture it themselves (⌥⇧1 screenshot, ⌥⇧5 recording).")
+            throw AIError("The user has not allowed agents to take screenshots or recordings (Pasternak Settings › AI). Ask them to turn it on, or to capture it themselves (⌥⇧4 screenshot, ⌥⇧5 recording).")
         }
         guard CGPreflightScreenCaptureAccess() else {
             throw AIError("Pasternak has no Screen Recording permission. The user can grant it in System Settings › Privacy & Security.")

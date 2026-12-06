@@ -56,13 +56,28 @@ struct PasterTests {
     let pb = NSPasteboard(name: .init("pasternak-test-\(UUID())"))
     let guardian = SecretPasteGuard(pasteboard: pb)
     pb.clearContents(); pb.setString("ghp_secret", forType: .string)
-    guardian.secretWasCopied()
+    guardian.secretWasCaptured(reason: .detected("github-pat"))
     await guardian.didPaste(after: .zero)
     #expect(pb.string(forType: .string) == nil)
 
     pb.clearContents(); pb.setString("ghp_secret", forType: .string)
-    guardian.secretWasCopied()
+    guardian.secretWasCaptured(reason: .detected("github-pat"))
     pb.clearContents(); pb.setString("something else", forType: .string)
     await guardian.didPaste(after: .zero)
     #expect(pb.string(forType: .string) == "something else")
+}
+
+/// "Remove right away" takes secrets Pasternak detected off the clipboard at once, but leaves
+/// password managers' own copies alone (they expire them themselves and users paste them straight away).
+@MainActor @Test func detectedSecretsCanBeRemovedRightAway() {
+    let pb = NSPasteboard(name: .init("pasternak-test-\(UUID())"))
+    let guardian = SecretPasteGuard(pasteboard: pb)
+    guardian.mode = .removeRightAway
+    pb.clearContents(); pb.setString("ghp_secret", forType: .string)
+    guardian.secretWasCaptured(reason: .detected("github-pat"))
+    #expect(pb.string(forType: .string) == nil)
+
+    pb.clearContents(); pb.setString("hunter2", forType: .string)
+    guardian.secretWasCaptured(reason: .passwordManager)
+    #expect(pb.string(forType: .string) == "hunter2")
 }

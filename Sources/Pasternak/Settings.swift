@@ -1,4 +1,5 @@
 import AppKit
+import PasternakCore
 
 /// User preferences (UserDefaults keys shared with SettingsView's @AppStorage).
 enum Prefs {
@@ -12,7 +13,7 @@ enum Prefs {
     static let historyMaxDays = "historyMaxDays"    // 0 = forever
     static let allowAgentScreenshots = "allowAgentScreenshots"  // MCP take_screenshot
     static let hideAgentItems = "hideAgentItems"  // panel filter next to search
-    static let clearSecretsAfterPaste = "clearSecretsAfterPaste"  // secrets survive one ⌘V on the clipboard
+    static let secretClipboardMode = "secretClipboardMode"  // SecretClipboardMode raw value
 
     static var maxItems: Int {
         let n = UserDefaults.standard.integer(forKey: historyMaxItems)
@@ -34,11 +35,12 @@ enum Prefs {
             confirmSecretReveal: false,
             historyMaxItems: 1000, historyMaxDays: 30,
             allowAgentScreenshots: false,
-            clearSecretsAfterPaste: true,
+            secretClipboardMode: SecretClipboardMode.afterOnePaste.rawValue,
         ])
     }
 
     static func bool(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
+    static var secretMode: SecretClipboardMode { SecretClipboardMode(rawValue: string(secretClipboardMode)) ?? .afterOnePaste }
     static func string(_ key: String) -> String { UserDefaults.standard.string(forKey: key) ?? "" }
 
     /// System alert sounds available in /System/Library/Sounds.

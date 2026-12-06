@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         monitor.onCapture = { [weak self] item in
             Prefs.playIfEnabled(toggle: Prefs.soundOnCopy, sound: Prefs.copySound)
-            if item.isSecret { self?.armSecretGuard() }
+            if item.isSecret { self?.secretCaptured(item) }
             self?.recognizePendingImages()
         }
         recognizePendingImages()  // images saved before OCR existed
@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.start()
 
         paster = Paster(store: store)
+        secretGuard.mode = Prefs.secretMode
         paster.secretGuard = secretGuard
         watchPasteKey()
         settings = SettingsWindowController(
@@ -116,10 +117,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in self?.panel.toggle() }
         screenshotKeys = [
-            HotKey(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.area) },
+            // The digits follow macOS (⌘⇧3 full screen, ⌘⇧4 area, ⌘⇧5 recording); 2 and 6 are Pasternak's own.
             HotKey(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.window) },
             HotKey(keyCode: kVK_ANSI_3, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.fullScreen) },
-            HotKey(keyCode: kVK_ANSI_4, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.scrolling) },
+            HotKey(keyCode: kVK_ANSI_4, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.area) },
+            HotKey(keyCode: kVK_ANSI_6, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.scrolling) },
             HotKey(keyCode: kVK_ANSI_5, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.recording) },
         ]
 
@@ -199,9 +201,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Secrets survive one paste
 
-    private func armSecretGuard() {
-        secretGuard.isEnabled = Prefs.bool(Prefs.clearSecretsAfterPaste)
-        secretGuard.secretWasCopied()
+    private func secretCaptured(_ item: ClipItem) {
+        secretGuard.mode = Prefs.secretMode
+        secretGuard.secretWasCaptured(reason: item.secretReason)
     }
 
     /// Sees ⌘V in other apps (needs Accessibility; without it secrets simply stay on the clipboard).
@@ -212,7 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   event.keyCode == UInt16(kVK_ANSI_V) || event.charactersIgnoringModifiers?.lowercased() == "v" else { return }
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.secretGuard.isEnabled = Prefs.bool(Prefs.clearSecretsAfterPaste)
+                self.secretGuard.mode = Prefs.secretMode
                 Task { await self.secretGuard.didPaste() }
             }
         }

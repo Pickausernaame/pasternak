@@ -40,7 +40,7 @@ Three SwiftPM targets (`Package.swift`):
   store; `ImageTools` protocol for things only the app can do), `MCPServer` (JSON-RPC, tool list), `SocketClient`.
 
 ### Pasternak (app)
-- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧1–4 screenshots, ⌥⇧5 recording), menu, socket.
+- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧3 full screen / ⌥⇧4 area / ⌥⇧2 window / ⌥⇧6 scrolling screenshots, digits as in macOS, ⌥⇧5 recording), menu, socket.
 - `PanelController.swift`, `UI/RibbonView.swift`, `UI/CardView.swift`: the history panel.
 - `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer).
 - `Screenshot/`: `ScreenshotController` (capture flows + MCP `ImageTools`), `ScreenCapturer` (ScreenCaptureKit),
