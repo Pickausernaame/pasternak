@@ -1,7 +1,7 @@
 import AppKit
 import PasternakCore
 
-/// ⌥⇧1 area · ⌥⇧2 window · ⌥⇧3 full screen → history + clipboard + floating thumbnail.
+/// ⌥⇧1 area · ⌥⇧2 window · ⌥⇧3 full screen · ⌥⇧4 scrolling window → history + clipboard + floating thumbnail.
 @MainActor
 final class ScreenshotController {
     enum Kind { case area, window, fullScreen, scrolling }
@@ -62,7 +62,7 @@ final class ScreenshotController {
             case .area, .window, .scrolling:
                 let overlay = SelectionOverlay(displays: displays, images: images,
                                                windows: ScreenCapturer.windowTargets(),
-                                               mode: kind == .window ? .window : .area)
+                                               mode: kind == .area ? .area : .window)
                 switch await overlay.run() {
                 case .cancelled:
                     result = nil
@@ -74,6 +74,13 @@ final class ScreenshotController {
                     index = i
                     result = images[i].cropping(to: ScreenGeometry.pixelRect(of: rect, on: displays[i].frame,
                                                                              scale: displays[i].scale))
+                case .window(let target, let i) where kind == .scrolling:
+                    // Bring the picked window's app forward so the scroll events reach it, then
+                    // scroll-capture the window's on-screen frame (title bar/toolbar stitch as a sticky header).
+                    index = i
+                    NSRunningApplication(processIdentifier: target.pid)?.activate()
+                    try await Task.sleep(for: .milliseconds(250))
+                    result = try await ScrollCapture.run(target.frame.intersection(displays[i].frame), on: displays[i])
                 case .window(let target, let i):
                     index = i
                     result = try await ScreenCapturer.capture(window: target.id, scale: displays[i].scale)

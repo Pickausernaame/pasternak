@@ -285,7 +285,7 @@ extension AppDelegate: NSMenuDelegate {
         let shots: [(String, String, Selector)] = [("Capture Area", "1", #selector(captureArea)),
                                                    ("Capture Window", "2", #selector(captureWindow)),
                                                    ("Capture Screen", "3", #selector(captureScreen)),
-                                                   ("Capture Scrolling Area", "4", #selector(captureScrolling))]
+                                                   ("Capture Scrolling Window", "4", #selector(captureScrolling))]
         let shotItems = shots.map { title, key, action in
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.keyEquivalentModifierMask = [.option, .shift]

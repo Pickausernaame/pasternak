@@ -55,7 +55,8 @@ Not planned at all (user): screen recording / GIF, cloud upload.
   - The result is a new history item at the top (the original stays) plus the clipboard.
 
 # Step 3: scrolling capture (my calls, user asked to build it)
-- **⌥⇧4:** select an area with the usual overlay. Pasternak then scrolls the content under it automatically:
+- **⌥⇧4 (user changed it to a window):** pick a window like in window mode (Space switches to an area).
+  Pasternak brings that window's app forward and scrolls the content under the window's center automatically:
   - synthetic scroll-wheel events at the selection's center (uses the existing Accessibility permission);
   - captures the area after each step and stitches the frames.
 - **Stitching:**

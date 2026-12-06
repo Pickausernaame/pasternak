@@ -18,6 +18,7 @@ struct DisplayInfo: Sendable {
 struct WindowTarget: Sendable {
     let id: CGWindowID
     let frame: CGRect  // global AppKit points
+    var pid: pid_t = 0
 }
 
 enum CaptureError: Error { case displayNotFound, windowNotFound }
@@ -77,14 +78,14 @@ enum ScreenCapturer {
             as? [[String: Any]] ?? []
         return list.compactMap { info in
             guard (info[kCGWindowLayer as String] as? Int) == 0,
-                  (info[kCGWindowOwnerPID as String] as? pid_t) != getpid(),
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != getpid(),
                   (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
                   let number = info[kCGWindowNumber as String] as? Int,
                   let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
                   let cg = CGRect(dictionaryRepresentation: boundsDict),
                   cg.width > 40, cg.height > 40 else { return nil }
             let frame = CGRect(x: cg.minX, y: mainHeight - cg.maxY, width: cg.width, height: cg.height)
-            return WindowTarget(id: CGWindowID(number), frame: frame)
+            return WindowTarget(id: CGWindowID(number), frame: frame, pid: pid)
         }
     }
 }
