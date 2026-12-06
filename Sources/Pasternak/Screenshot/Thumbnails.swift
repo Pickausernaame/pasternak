@@ -206,10 +206,11 @@ struct HoverButtonStyle: ButtonStyle {
     }
 }
 
-/// A screenshot floating above all windows. Drag it anywhere; hover for Copy, Save, Edit, Close; Esc closes.
+/// A screenshot in its own ordinary window (not always on top). Drag it by the title bar or the image;
+/// hover for Copy, Save, Edit, Close; Esc or ⌘W closes.
 @MainActor
 enum PinWindow {
-    private static var windows: [NSPanel] = []
+    private static var windows: [NSWindow] = []
 
     static func show(_ capture: Capture, onEdit: ((Capture) -> Void)?) {
         let screen = NSScreen.main ?? NSScreen.screens[0]
@@ -217,41 +218,42 @@ enum PinWindow {
         let maxSize = NSSize(width: screen.visibleFrame.width * 0.6, height: screen.visibleFrame.height * 0.6)
         let shrink = min(1, maxSize.width / max(size.width, 1), maxSize.height / max(size.height, 1))
         size = NSSize(width: size.width * shrink, height: size.height * shrink)
-        let panel = PinPanel(contentRect: NSRect(origin: .zero, size: size),
-                             styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
-        panel.level = .floating
-        panel.hasShadow = true
-        panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentAspectRatio = size
-        let close = { [weak panel] in
-            guard let panel else { return }
-            panel.orderOut(nil)
-            windows.removeAll { $0 === panel }
-        }
-        panel.contentView = NSHostingView(rootView: PinView(image: capture.image, drag: { [weak panel] phase in
-            panel?.drag(phase)
-        }, perform: { action in
+        let window = PinPanel(contentRect: NSRect(origin: .zero, size: size),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = "Screenshot"
+        window.isReleasedWhenClosed = false
+        window.contentAspectRatio = size
+        window.contentView = NSHostingView(rootView: PinView(image: capture.image, drag: { [weak window] phase in
+            window?.drag(phase)
+        }, perform: { [weak window] action in
             switch action {
             case .copy: capture.writeToPasteboard()
             case .save: capture.saveWithPanel()
-            case .edit: onEdit?(capture); close()
-            case .close: close()
+            case .edit: onEdit?(capture); window?.close()
+            case .close: window?.close()
             }
         }))
-        panel.center()
-        panel.orderFrontRegardless()
-        windows.append(panel)
+        let id = ObjectIdentifier(window)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated { windows.removeAll { ObjectIdentifier($0) == id } }
+        }
+        window.center()
+        windows.append(window)
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
     }
 }
 
-private final class PinPanel: NSPanel {
+private final class PinPanel: NSWindow {
     private var grab: CGPoint?  // pointer offset from the window origin while dragging
 
-    override var canBecomeKey: Bool { true }
-    override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+    override func cancelOperation(_ sender: Any?) { close() }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "w" { close(); return true }
+        return super.performKeyEquivalent(with: event)
+    }
 
-    /// SwiftUI swallows the mouse, so the window is moved by hand from a drag gesture.
+    /// SwiftUI swallows the mouse, so dragging the image moves the window by hand.
     func drag(_ ended: Bool) {
         let mouse = NSEvent.mouseLocation
         if ended { grab = nil; return }

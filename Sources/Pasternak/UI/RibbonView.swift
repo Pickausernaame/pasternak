@@ -85,7 +85,7 @@ struct RibbonView: View {
                                     Button("Edit", systemImage: "pencil.tip.crop.circle") { onImage(item, .edit) }
                                         .keyboardShortcut("e")
                                     Button("Save…", systemImage: "square.and.arrow.down") { onImage(item, .save) }
-                                    Button("Pin to Screen", systemImage: "pin") { onImage(item, .pinToScreen) }
+                                    Button("Open in Window", systemImage: "macwindow") { onImage(item, .pinToScreen) }
                                 }
                             }
                     }
