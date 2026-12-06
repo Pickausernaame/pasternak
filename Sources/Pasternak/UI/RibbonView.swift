@@ -28,7 +28,6 @@ struct RibbonView: View {
         }
         .padding(Metrics.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))  // cards scroll under the edge
         .panelGlass()
     }
 
@@ -128,7 +127,9 @@ extension View {
     func panelGlass() -> some View {
         #if compiler(>=6.2)
         if !panelUsesGlass {
-            self.background(.background.opacity(0.45), in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
+            // Glass clips the scrolling cards in the app; the plain fill has to do it itself.
+            self.clipShape(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
+                .background(.background.opacity(0.45), in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
         } else if #available(macOS 26, *) {
             self.glassEffect(.regular, in: .rect(cornerRadius: Metrics.panelRadius))
         } else {
