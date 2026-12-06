@@ -4,7 +4,7 @@ import PasternakCore
 /// ⌥⇧1 area · ⌥⇧2 window · ⌥⇧3 full screen → history + clipboard + floating thumbnail.
 @MainActor
 final class ScreenshotController {
-    enum Kind { case area, window, fullScreen }
+    enum Kind { case area, window, fullScreen, scrolling }
 
     private let store: HistoryStore
     private let didAdd: () -> Void
@@ -39,13 +39,17 @@ final class ScreenshotController {
             switch kind {
             case .fullScreen:
                 result = images[cursorIndex]
-            case .area, .window:
+            case .area, .window, .scrolling:
                 let overlay = SelectionOverlay(displays: displays, images: images,
                                                windows: ScreenCapturer.windowTargets(),
-                                               mode: kind == .area ? .area : .window)
+                                               mode: kind == .window ? .window : .area)
                 switch await overlay.run() {
                 case .cancelled:
                     result = nil
+                case .area(let rect, let i) where kind == .scrolling:
+                    index = i
+                    previousApp?.activate()
+                    result = try await ScrollCapture.run(rect.intersection(displays[i].frame), on: displays[i])
                 case .area(let rect, let i):
                     index = i
                     result = images[i].cropping(to: ScreenGeometry.pixelRect(of: rect, on: displays[i].frame,

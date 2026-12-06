@@ -39,6 +39,24 @@ enum ScreenCapturer {
             contentFilter: SCContentFilter(display: scDisplay, excludingWindows: own), configuration: config)
     }
 
+    /// Captures just `rect` (global AppKit points) of a display; Pasternak's own windows (the HUD) are left out.
+    static func capture(_ rect: CGRect, on display: DisplayInfo) async throws -> CGImage {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let scDisplay = content.displays.first(where: { $0.displayID == display.id }) else {
+            throw CaptureError.displayNotFound
+        }
+        let own = content.windows.filter { $0.owningApplication?.processID == getpid() }
+        let config = SCStreamConfiguration()
+        config.sourceRect = CGRect(x: rect.minX - display.frame.minX, y: display.frame.maxY - rect.maxY,
+                                   width: rect.width, height: rect.height)  // display-local, top-left origin
+        config.width = Int((rect.width * display.scale).rounded())
+        config.height = Int((rect.height * display.scale).rounded())
+        config.showsCursor = false
+        config.captureResolution = .best
+        return try await SCScreenshotManager.captureImage(
+            contentFilter: SCContentFilter(display: scDisplay, excludingWindows: own), configuration: config)
+    }
+
     static func capture(window id: CGWindowID, scale: CGFloat) async throws -> CGImage {
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
         guard let window = content.windows.first(where: { $0.windowID == id }) else { throw CaptureError.windowNotFound }

@@ -106,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             HotKey(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.area) },
             HotKey(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.window) },
             HotKey(keyCode: kVK_ANSI_3, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.fullScreen) },
+            HotKey(keyCode: kVK_ANSI_4, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.scrolling) },
         ]
 
         log.notice("Launch: hotkey done, status item next")
@@ -252,7 +253,8 @@ extension AppDelegate: NSMenuDelegate {
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(settingsClicked), keyEquivalent: ",")
         let shots: [(String, String, Selector)] = [("Capture Area", "1", #selector(captureArea)),
                                                    ("Capture Window", "2", #selector(captureWindow)),
-                                                   ("Capture Screen", "3", #selector(captureScreen))]
+                                                   ("Capture Screen", "3", #selector(captureScreen)),
+                                                   ("Capture Scrolling Area", "4", #selector(captureScrolling))]
         let shotItems = shots.map { title, key, action in
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.keyEquivalentModifierMask = [.option, .shift]
@@ -271,6 +273,7 @@ extension AppDelegate: NSMenuDelegate {
     @objc private func captureArea() { screenshots?.start(.area) }
     @objc private func captureWindow() { screenshots?.start(.window) }
     @objc private func captureScreen() { screenshots?.start(.fullScreen) }
+    @objc private func captureScrolling() { screenshots?.start(.scrolling) }
     @objc private func pauseClicked() { togglePause() }
     @objc private func clearClicked() { confirmClear() }
     @objc private func loginClicked() { toggleLaunchAtLogin() }
