@@ -28,6 +28,7 @@ struct RibbonView: View {
         }
         .padding(Metrics.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))  // cards scroll under the edge
         .panelGlass()
     }
 
