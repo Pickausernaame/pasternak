@@ -150,11 +150,11 @@ final class RecordingIndicator {
 }
 
 @MainActor @Observable
-private final class RecordingIndicatorState {
+final class RecordingIndicatorState {
     var start = Date()
 }
 
-private struct RecordingPill: View {
+struct RecordingPill: View {
     let state: RecordingIndicatorState
     let stop: () -> Void
 

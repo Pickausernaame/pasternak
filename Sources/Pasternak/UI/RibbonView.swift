@@ -118,12 +118,17 @@ struct RibbonView: View {
     }
 }
 
+/// Off only when drawing README images offscreen, where glass has no backdrop and washes out the text.
+@MainActor var panelUsesGlass = true
+
 extension View {
     /// Liquid Glass on the macOS 26 SDK; a regular material on older SDKs.
     @ViewBuilder
     func panelGlass() -> some View {
         #if compiler(>=6.2)
-        if #available(macOS 26, *) {
+        if !panelUsesGlass {
+            self.background(.background.opacity(0.45), in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
+        } else if #available(macOS 26, *) {
             self.glassEffect(.regular, in: .rect(cornerRadius: Metrics.panelRadius))
         } else {
             self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))

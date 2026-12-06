@@ -12,6 +12,7 @@ enum AssetRenderer {
     static func run(to path: String) {
         let dir = URL(fileURLWithPath: path, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        panelUsesGlass = false
         let store = demoStore()
         let model = PanelViewModel(store: store)
         for dark in [false, true] {
@@ -22,6 +23,7 @@ enum AssetRenderer {
         for dark in [false, true] {
             write(snapshot(cards(store), size: CGSize(width: 700, height: 300), dark: dark), dir, "secrets-\(dark ? "dark" : "light").png")
         }
+        write(snapshot(recording(), size: CGSize(width: 1100, height: 780), dark: false), dir, "recording.png")
         write(searchGIF(model), dir, "search.gif")
         print("Assets written to \(dir.path)")
     }
@@ -38,6 +40,7 @@ enum AssetRenderer {
         let notes = SourceApp(bundleID: "com.apple.Notes", name: "Notes")
         let xcode = SourceApp(bundleID: "com.apple.dt.Xcode", name: "Xcode")
         let mail = SourceApp(bundleID: "com.apple.mail", name: "Mail")
+        let agent = SourceApp(bundleID: nil, name: "Codex #1a2b", isAgent: true)
         func text(_ s: String, _ source: SourceApp, minutes: Double) -> ClipItem? {
             Classifier.classify(PasteboardSnapshot(items: [[PBType.plainText: Data(s.utf8)]]), source: source,
                                 now: now.addingTimeInterval(-minutes * 60))
@@ -48,6 +51,7 @@ enum AssetRenderer {
             text("Thanks! I'll send the signed contract by Friday.", mail, minutes: 95),
             text("https://developer.apple.com/documentation/screencapturekit", safari, minutes: 60),
             text("let stitched = Stitcher.stitch(frames, maxHeight: 30_000)", xcode, minutes: 41),
+            text("Repro: Sign up stays disabled after a valid email is typed", agent, minutes: 33),
             text("GITHUB_TOKEN=\(fakeToken)", terminal, minutes: 25),
             Classifier.classify(PasteboardSnapshot(items: [[PBType.png: png(demoScreen(), scale: 1)]]),
                                 source: Screenshot.source, now: now.addingTimeInterval(-12 * 60)),
@@ -138,6 +142,26 @@ enum AssetRenderer {
         ]
         let image = AnnotationRenderer.render(base: demoScreen(), marks)!
         return Image(nsImage: NSImage(cgImage: image, size: .zero))
+    }
+
+    /// The demo screen being recorded: the red outline and the "● 0:07 Stop" pill the app shows.
+    static func recording() -> some View {
+        let state = RecordingIndicatorState()
+        state.start = Date().addingTimeInterval(-7)
+        let screen = Image(nsImage: NSImage(cgImage: demoScreen(), size: .zero))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
+            .padding(3)
+            .overlay(RoundedRectangle(cornerRadius: 4)
+                .strokeBorder(Color.red.opacity(0.85), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+        return ZStack {
+            backdrop(dark: false)
+            VStack(alignment: .trailing, spacing: 8) {
+                RecordingPill(state: state, stop: {}).frame(width: 132, height: 34).shadow(radius: 6, y: 2)
+                screen
+            }
+            .padding(.bottom, 40)
+        }
     }
 
     /// A picture on the backdrop with rounded corners and a shadow, like a window.

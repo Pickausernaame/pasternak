@@ -34,15 +34,17 @@ Three SwiftPM targets (`Package.swift`):
 - `Panel/`: `PanelViewModel`, `PanelCommand` — keyboard-driven ribbon logic, decoupled from NSEvent.
 - `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility).
 - `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture).
+- `Recording/GIFEncoder.swift`: video → GIF (identical frames merged), stills and poster frames.
 - `AI/`: `SocketProtocol` (`AIRequest`/`AIResponse`/`ImageMark`), `AIService` (answers requests against the
   store; `ImageTools` protocol for things only the app can do), `MCPServer` (JSON-RPC, tool list), `SocketClient`.
 
 ### Pasternak (app)
-- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧1–4 screenshots), menu, socket.
+- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧1–4 screenshots, ⌥⇧5 recording), menu, socket.
 - `PanelController.swift`, `UI/RibbonView.swift`, `UI/CardView.swift`: the history panel.
 - `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer).
 - `Screenshot/`: `ScreenshotController` (capture flows + MCP `ImageTools`), `ScreenCapturer` (ScreenCaptureKit),
-  `SelectionOverlay`, `ScrollCapture`, `Thumbnails` (floating thumbnail, pinned window, save panel).
+  `SelectionOverlay`, `ScrollCapture`, `ScreenRecorder` (MP4 via `SCRecordingOutput` + red outline/Stop pill),
+  `Thumbnails` (floating thumbnail, recording thumbnail, pinned window, save panel).
 - `Editor/`: `EditorModel` (annotations, hit testing, undo, `AnnotationRenderer`), `EditorView`.
 - `SocketServer.swift`: serves `AIService` on `~/Library/Application Support/Pasternak/pasternak.sock` (0600, same uid only).
 - `HotKey.swift`: Carbon global hotkeys.
@@ -61,7 +63,8 @@ Key: Keychain generic password, service `local.pasternak.app`, account `history-
 - A secret's value never reaches an AI client: MCP gets masks and a `$(pasternak get <id>)` substitution only;
   `reveal` is CLI-only and may require Touch ID. Images whose OCR found a secret are not shared either.
 - Nothing leaves the machine. Do not add network calls, analytics or cloud sync.
-- Agent screenshots (`take_screenshot`) stay opt-in, always show the thumbnail, and never capture ignored apps.
+- Agent screenshots and recordings stay opt-in (`Prefs.allowAgentScreenshots`), are always visible to the user
+  (thumbnail, red outline + Stop), and never capture ignored apps.
 - Pasternak marks its own pasteboard writes (`CaptureFilter.ownMarkerType`) so they aren't stored twice.
 - Logic goes in `PasternakCore` with a test; the app target stays a thin shell. Keep tests few and meaningful.
 - Swift 6 strict concurrency: UI and the store are `@MainActor`; capture runs off the main actor.

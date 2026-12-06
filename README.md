@@ -16,14 +16,15 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/history-dark.png">
-  <img src="docs/assets/history-light.png" alt="Pasternak's history panel: recent text, a link, code, a masked token and a screenshot" width="100%">
+  <img src="docs/assets/history-light.png" alt="Pasternak's history panel: recent text, a link, code, a masked token, a screenshot and a note added by an agent" width="100%">
 </picture>
 
 ## Why Pasternak
 
 - **One app instead of three.** Clipboard history, screenshots and an annotation editor in a single native menu-bar app.
 - **Your agents can see what you copied.** Claude Code, Codex and any MCP client can search your history, look at
-  screenshots and draw on them: "take the error I copied a minute ago", "circle the broken button".
+  screenshots, draw on them and record a window: "take the error I copied a minute ago", "circle the broken button",
+  "record the bug in Safari".
 - **Secrets stay secret.** Tokens and passwords are detected and masked. Agents never get their values,
   and the history never leaves your Mac.
 
@@ -31,20 +32,26 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
 
 <table>
 <tr>
-<td width="33%" valign="top">
-<img src="docs/assets/search.gif" alt="Typing “sign” finds a screenshot by the text in it and an email" width="100%">
+<td width="50%" valign="top">
+<img src="docs/assets/search.gif" alt="Typing “sign” finds a screenshot by the text in it, an agent's note and an email" width="100%">
 <br><b>Search everything</b><br><sub>Even the words inside screenshots.</sub>
 </td>
-<td width="33%" valign="top">
+<td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/secrets-dark.png">
   <img src="docs/assets/secrets-light.png" alt="A screenshot card and a GitHub token shown masked" width="100%">
 </picture>
 <br><b>Secrets masked</b><br><sub>Tokens are recognized and hidden; agents never get them.</sub>
 </td>
-<td width="33%" valign="top">
+</tr>
+<tr>
+<td valign="top">
 <img src="docs/assets/annotate.png" alt="A sign-up form with a pixelated email, a box and arrow on the button, and numbered steps" width="100%">
 <br><b>Annotate</b><br><sub>Arrows, boxes, text, steps and pixelation. Agents can draw too.</sub>
+</td>
+<td valign="top">
+<img src="docs/assets/recording.png" alt="A window being recorded: a red dashed outline and a “0:07 Stop” pill" width="100%">
+<br><b>Record the screen</b><br><sub>An area or one window to MP4, GIF in one click. Agents can record to show a bug.</sub>
 </td>
 </tr>
 </table>
@@ -58,12 +65,17 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
 <tr>
 <td valign="top"><b>Secrets masked</b><br><sub>API keys, tokens and private keys are recognized and shown as <code>sk-*****Xy</code>.</sub></td>
 <td valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry, no network.</sub></td>
-<td valign="top"><b>Any screenshot</b><br><sub>Area, window, full screen, scrolling capture, and screen recording with GIF export.</sub></td>
+<td valign="top"><b>Ignored apps</b><br><sub>Nothing copied in apps you choose is stored, and agents can't capture them.</sub></td>
 </tr>
 <tr>
+<td valign="top"><b>Any screenshot</b><br><sub>Area, window, full screen and scrolling capture.</sub></td>
+<td valign="top"><b>Screen recording</b><br><sub>An area or a single window to MP4; convert to GIF from the thumbnail.</sub></td>
 <td valign="top"><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps, pixelate, remove background.</sub></td>
+</tr>
+<tr>
 <td valign="top"><b>Pinned windows</b><br><sub>Keep a screenshot open next to your work; copy, save or edit it from there.</sub></td>
-<td valign="top"><b>MCP for agents</b><br><sub>History, images, annotation and opt-in screenshots for Claude Code and Codex.</sub></td>
+<td valign="top"><b>MCP for agents</b><br><sub>History, images, annotation, and opt-in screenshots and recordings for Claude Code and Codex.</sub></td>
+<td valign="top"><b>Know what agents added</b><br><sub>Items show the agent and session (“Codex #1a2b”); hide them all with one click.</sub></td>
 </tr>
 </table>
 
@@ -103,7 +115,7 @@ Pass `--no-install` to only build into `build/`.
 | Permission | Why | Without it |
 |---|---|---|
 | Accessibility | Pasting into the app you were in (sends ⌘V); scrolling a window during scrolling capture | Items are copied to the clipboard and you paste yourself |
-| Screen & System Audio Recording | Screenshots | Screenshots are unavailable |
+| Screen & System Audio Recording | Screenshots and screen recording (no audio is recorded) | Screenshots and recording are unavailable |
 | Keychain | Stores the key that encrypts your history | Pasternak can't open the history |
 
 Unsigned builds are a new app to macOS every time they change, so after an update macOS asks for these again.
@@ -172,11 +184,11 @@ Settings › AI shows these snippets with your real path, ready to copy.
 | `get_image` | An image item as a picture the agent can look at |
 | `annotate_image` | Draw arrows, boxes, text, numbers or pixelation; saved as a new item |
 | `take_screenshot` | Full screen or one app's window. **Off by default**: turn on in Settings › AI |
-| `start_recording` / `stop_recording` | Record the screen or an app's window to MP4 + GIF; the agent gets 4 stills. Same switch as screenshots |
+| `start_recording` / `stop_recording` | Record the screen or one app's window (`"app": "Safari"`) to MP4 + GIF; the agent gets 4 stills to check it. Same switch as screenshots; you see a red outline and a Stop button |
 
 **Secrets are never returned.** Agents see a mask and a `$(pasternak get <id>)` substitution they can put in a shell
 command, so the value goes straight from Pasternak to the command. `pasternak get` can require Touch ID.
-Images whose text contains a secret are not shared. When an agent takes a screenshot you always see the thumbnail,
+Images whose text contains a secret are not shared. When an agent takes a screenshot or records, you always see it (a thumbnail, or a red outline with a Stop button),
 and apps on your ignored list are never captured.
 
 ### Agent skill
