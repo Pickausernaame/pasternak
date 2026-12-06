@@ -5,3 +5,5 @@ build/
 .swiftpm/
 *.xcuserstate
 .env*
+docs/specs/
+docs/superpowers/

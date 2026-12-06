@@ -1,0 +1,61 @@
+# AGENTS.md
+
+Guide for AI coding agents (Claude Code, Codex, Cursor…) working on Pasternak. Humans: see README.md.
+
+## What this is
+Pasternak is a native macOS menu-bar app: clipboard history with search, pins and OCR, secret detection
+with an encrypted local store, screenshots with an annotation editor, and an MCP server so AI agents can
+read the history and images. No cloud, no network, no third-party dependencies.
+
+## Build, test, run
+- Requires macOS 26 and Xcode 26 (Swift 6.2, strict concurrency). The Command Line Tools' `swift` is too old:
+  use `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` or `xcode-select -s` to Xcode.
+- `swift build` / `swift test` (Swift Testing, `Tests/PasternakCoreTests`).
+- `scripts/bundle.sh` builds a release `.app`, compiles the icon, ad-hoc signs it, installs to
+  `/Applications/Pasternak.app` and links `~/.local/bin/pasternak` (`--no-install` to skip).
+- Ad-hoc signing means macOS forgets Accessibility, Screen Recording and Keychain grants after every rebuild.
+
+## Layout
+Three SwiftPM targets (`Package.swift`):
+
+| Target | Role |
+|---|---|
+| `PasternakCore` (library) | All logic that can be tested without UI: model, capture rules, storage, secrets, search, MCP. |
+| `Pasternak` (app) | AppKit/SwiftUI shell: menu bar, panel, hotkeys, screenshots, editor, settings, socket server. |
+| `pasternak-cli` | `pasternak mcp` (MCP over stdio) and `pasternak get <id>` (prints a value for scripts). Talks to the app over a Unix socket. |
+
+### PasternakCore
+- `Model/ClipItem.swift`: a history item (kind, representations, source app/URL, OCR text, secret flag, pin).
+- `Capture/`: `ClipboardMonitor` (polls the pasteboard), `CaptureFilter` (what may be stored: ignored apps,
+  concealed/transient types, Pasternak's own marker), `Classifier` (pasteboard → `ClipItem`), `TextRecognizer` (Vision OCR).
+- `Secrets/`: `SecretDetector` + `SecretRules` (generated from gitleaks rules, MIT); masking for previews.
+- `Storage/`: `HistoryStore` (in-memory list, limits, pins, search), `EncryptedPersistence` (AES-GCM
+  `history.sealed` + `blobs/`), `KeyProvider` (256-bit key in the login Keychain), `BlobStore`, `FuzzyMatch`.
+- `Panel/`: `PanelViewModel`, `PanelCommand` — keyboard-driven ribbon logic, decoupled from NSEvent.
+- `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility).
+- `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture).
+- `AI/`: `SocketProtocol` (`AIRequest`/`AIResponse`/`ImageMark`), `AIService` (answers requests against the
+  store; `ImageTools` protocol for things only the app can do), `MCPServer` (JSON-RPC, tool list), `SocketClient`.
+
+### Pasternak (app)
+- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧1–4 screenshots), menu, socket.
+- `PanelController.swift`, `UI/RibbonView.swift`, `UI/CardView.swift`: the history panel.
+- `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer).
+- `Screenshot/`: `ScreenshotController` (capture flows + MCP `ImageTools`), `ScreenCapturer` (ScreenCaptureKit),
+  `SelectionOverlay`, `ScrollCapture`, `Thumbnails` (floating thumbnail, pinned window, save panel).
+- `Editor/`: `EditorModel` (annotations, hit testing, undo, `AnnotationRenderer`), `EditorView`.
+- `SocketServer.swift`: serves `AIService` on `~/Library/Application Support/Pasternak/pasternak.sock` (0600, same uid only).
+- `HotKey.swift`: Carbon global hotkeys.
+
+## Data on disk
+`~/Library/Application Support/Pasternak/`: `history.sealed`, `blobs/*.sealed`, `pasternak.sock`.
+Key: Keychain generic password, service `local.pasternak.app`, account `history-key`.
+
+## Rules that must hold
+- A secret's value never reaches an AI client: MCP gets masks and a `$(pasternak get <id>)` substitution only;
+  `reveal` is CLI-only and may require Touch ID. Images whose OCR found a secret are not shared either.
+- Nothing leaves the machine. Do not add network calls, analytics or cloud sync.
+- Agent screenshots (`take_screenshot`) stay opt-in, always show the thumbnail, and never capture ignored apps.
+- Pasternak marks its own pasteboard writes (`CaptureFilter.ownMarkerType`) so they aren't stored twice.
+- Logic goes in `PasternakCore` with a test; the app target stays a thin shell. Keep tests few and meaningful.
+- Swift 6 strict concurrency: UI and the store are `@MainActor`; capture runs off the main actor.
