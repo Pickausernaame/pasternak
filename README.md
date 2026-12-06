@@ -58,7 +58,7 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
 <tr>
 <td valign="top"><b>Secrets masked</b><br><sub>API keys, tokens and private keys are recognized and shown as <code>sk-*****Xy</code>.</sub></td>
 <td valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry, no network.</sub></td>
-<td valign="top"><b>Any screenshot</b><br><sub>Area, window, full screen, and scrolling capture of a whole window.</sub></td>
+<td valign="top"><b>Any screenshot</b><br><sub>Area, window, full screen, scrolling capture, and screen recording with GIF export.</sub></td>
 </tr>
 <tr>
 <td valign="top"><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps, pixelate, remove background.</sub></td>
@@ -115,6 +115,7 @@ Unsigned builds are a new app to macOS every time they change, so after an updat
 | ⌘⇧V | Open history |
 | ⌥⇧1 / ⌥⇧2 / ⌥⇧3 | Screenshot of an area / a window / the full screen |
 | ⌥⇧4 | Scrolling screenshot of a window |
+| ⌥⇧5 | Record an area or a window to MP4; press again or click Stop to finish |
 
 In the history panel:
 
@@ -131,6 +132,7 @@ In the history panel:
 | Right-click an image | Edit, Save…, Open in Window |
 
 After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.
+After a recording, the thumbnail plays it, copies or saves the MP4, or converts it to a GIF.
 
 ## MCP server
 
@@ -165,7 +167,7 @@ Settings › AI shows these snippets with your real path, ready to copy.
 | `list_recent` | Latest history items |
 | `search` | Search by text, link, file name or source app |
 | `get_item` | One item in full |
-| `add_text` | Put text on the clipboard and into history |
+| `add_text` | Put text on the clipboard and into history, signed with the agent and session (e.g. "Codex · reviewer") |
 | `get_image` | An image item as a picture the agent can look at |
 | `annotate_image` | Draw arrows, boxes, text, numbers or pixelation; saved as a new item |
 | `take_screenshot` | Full screen or one app's window. **Off by default**: turn on in Settings › AI |
