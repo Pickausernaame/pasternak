@@ -101,7 +101,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         socketServer = SocketServer(service: ai)
         socketServer?.start()
         panel = PanelController(store: store, paster: paster, menu: makeMenuActions())
-        panel.onEdit = { [weak self] png in self?.screenshots?.openEditor(png: png) }
+        panel.onImage = { [weak self] action, png in
+            switch action {
+            case .edit: self?.screenshots?.openEditor(png: png)
+            case .save: self?.screenshots?.save(png: png)
+            case .pinToScreen: self?.screenshots?.pin(png: png)
+            }
+        }
         hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in self?.panel.toggle() }
         screenshotKeys = [
             HotKey(keyCode: kVK_ANSI_1, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.area) },

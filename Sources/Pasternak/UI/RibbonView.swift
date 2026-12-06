@@ -12,6 +12,7 @@ struct RibbonView: View {
     let model: PanelViewModel
     let menu: MenuActions
     let onPaste: (ClipItem, Bool) -> Void
+    let onImage: (ClipItem, ImageAction) -> Void
 
     var body: some View {
         let items = model.visibleItems
@@ -79,6 +80,14 @@ struct RibbonView: View {
                             .id(item.id)
                             .onTapGesture(count: 2) { onPaste(item, false) }
                             .onTapGesture { model.select(index) }
+                            .contextMenu {
+                                if item.kind == .image {
+                                    Button("Edit", systemImage: "pencil.tip.crop.circle") { onImage(item, .edit) }
+                                        .keyboardShortcut("e")
+                                    Button("Save…", systemImage: "square.and.arrow.down") { onImage(item, .save) }
+                                    Button("Pin to Screen", systemImage: "pin") { onImage(item, .pinToScreen) }
+                                }
+                            }
                     }
                 }
                 .padding(.vertical, 14)

@@ -2,6 +2,9 @@ import AppKit
 import PasternakCore
 import SwiftUI
 
+/// What can be done with an image card besides pasting it.
+enum ImageAction { case edit, save, pinToScreen }
+
 struct MenuActions {
     var isPaused: () -> Bool
     var togglePause: () -> Void
@@ -19,7 +22,7 @@ final class KeyablePanel: NSPanel {
 
 @MainActor
 final class PanelController {
-    var onEdit: ((Data) -> Void)?
+    var onImage: ((ImageAction, Data) -> Void)?
     static let height: CGFloat = 276
     static let margin: CGFloat = 12
 
@@ -45,7 +48,8 @@ final class PanelController {
         panel.hasShadow = false
 
         let root = RibbonView(model: model, menu: menu,
-                              onPaste: { [weak self] item, plain in self?.perform(.paste(item, plain: plain)) })
+                              onPaste: { [weak self] item, plain in self?.perform(.paste(item, plain: plain)) },
+                              onImage: { [weak self] item, action in self?.imageAction(action, item) })
         panel.contentView = NSHostingView(rootView: root)
 
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
@@ -68,6 +72,13 @@ final class PanelController {
         panel.makeKey()
         log.notice("Panel shown frame=\(NSStringFromRect(self.panel.frame), privacy: .public) visible=\(self.panel.isVisible, privacy: .public) key=\(self.panel.isKeyWindow, privacy: .public) items=\(self.model.visibleItems.count, privacy: .public)")
         installKeyMonitor()
+    }
+
+    private func imageAction(_ action: ImageAction, _ item: ClipItem) {
+        guard let rep = item.representations.first(where: { $0.type == PBType.png }),
+              let png = try? store.data(for: rep) else { return NSSound.beep() }
+        hide()
+        onImage?(action, png)
     }
 
     func hide() {
@@ -110,11 +121,7 @@ final class PanelController {
             store.delete(id: id)
             model.select(model.selectedIndex)
         case .edit(let item):
-            hide()
-            if let rep = item.representations.first(where: { $0.type == PBType.png }),
-               let png = try? store.data(for: rep) {
-                onEdit?(png)
-            }
+            imageAction(.edit, item)
         case .togglePin(let id):
             if let item = store.items.first(where: { $0.id == id }) { store.setPinned(id: id, !item.isPinned) }
         case .toggleSecret(let id):

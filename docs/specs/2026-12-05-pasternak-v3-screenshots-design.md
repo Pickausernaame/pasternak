@@ -24,7 +24,10 @@ Step 2 = annotation editor (opened from the thumbnail's Edit). Step 3 = scrollin
   - Hides after 6 s, but stays while hovered.
   - Buttons: Copy, Save… (save panel, default `~/Desktop/Screenshot <date> at <time>.png`), Edit (disabled until step 2), Pin, Close.
   - Drag out = PNG file (written to `~/Library/Caches/Pasternak/` on drag start).
-- **Pin:** the image floats above all windows in a borderless window. It can be moved, and closed with ✕ or Esc while focused.
+- **Pin:** the image floats above all windows in a borderless window. Drag it anywhere; on hover a bar offers
+  Copy, Save…, Edit (opens the editor, closes the pin) and Close; Esc closes while focused.
+- **Image cards in history (user asked):** right-click → Edit (⌘E), Save…, Pin to Screen (float on top;
+  not the same as ⌘P, which keeps a card in history).
 - **History item:** source `Screenshot` (no bundle id, camera icon), kind image, OCR runs like for any image
   (secret detection on the text included). The clipboard copy carries Pasternak's own marker, so the monitor
   doesn't store it twice.

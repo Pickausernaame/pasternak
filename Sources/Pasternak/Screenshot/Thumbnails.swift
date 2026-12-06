@@ -15,6 +15,27 @@ struct Capture {
         return "Screenshot \(f.string(from: date)).png"
     }
 
+    /// A capture from stored PNG bytes (history cards, editor output).
+    static func from(png: Data) -> Capture? {
+        guard let rep = NSBitmapImageRep(data: png) else { return nil }
+        let size = rep.size.width > 0 ? rep.size : NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
+        let image = NSImage(size: size)
+        image.addRepresentation(rep)
+        return Capture(png: png, image: image, pointSize: size)
+    }
+
+    /// Save panel (default: Desktop, "Screenshot <date> at <time>.png"). Returns true when written.
+    @MainActor @discardableResult
+    func saveWithPanel() -> Bool {
+        let save = NSSavePanel()
+        save.nameFieldStringValue = fileName
+        save.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        save.allowedContentTypes = [.png]
+        NSApp.activate()
+        guard save.runModal() == .OK, let url = save.url else { return false }
+        do { try png.write(to: url); return true } catch { NSSound.beep(); return false }
+    }
+
     func writeToPasteboard() {
         let item = NSPasteboardItem()
         for (type, data) in Screenshot.pasteboardTypes(png: png) {
@@ -71,19 +92,12 @@ final class ThumbnailStack {
             capture.writeToPasteboard()
             close(panel)
         case .save:
-            let save = NSSavePanel()
-            save.nameFieldStringValue = capture.fileName
-            save.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
-            save.allowedContentTypes = [.png]
-            NSApp.activate()
-            if save.runModal() == .OK, let url = save.url {
-                do { try capture.png.write(to: url); close(panel) } catch { NSSound.beep() }
-            }
+            if capture.saveWithPanel() { close(panel) }
         case .edit:
             onEdit?(capture)
             close(panel)
         case .pin:
-            PinWindow.show(capture)
+            PinWindow.show(capture, onEdit: onEdit)
             close(panel)
         case .close, .expired:
             close(panel)
@@ -192,12 +206,12 @@ struct HoverButtonStyle: ButtonStyle {
     }
 }
 
-/// A screenshot floating above all windows. Drag to move; ✕ or Esc closes.
+/// A screenshot floating above all windows. Drag it anywhere; hover for Copy, Save, Edit, Close; Esc closes.
 @MainActor
 enum PinWindow {
     private static var windows: [NSPanel] = []
 
-    static func show(_ capture: Capture) {
+    static func show(_ capture: Capture, onEdit: ((Capture) -> Void)?) {
         let screen = NSScreen.main ?? NSScreen.screens[0]
         var size = capture.pointSize
         let maxSize = NSSize(width: screen.visibleFrame.width * 0.6, height: screen.visibleFrame.height * 0.6)
@@ -206,16 +220,25 @@ enum PinWindow {
         let panel = PinPanel(contentRect: NSRect(origin: .zero, size: size),
                              styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
         panel.level = .floating
-        panel.isMovableByWindowBackground = true
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentAspectRatio = size
-        panel.contentView = NSHostingView(rootView: PinView(image: capture.image) { [weak panel] in
+        let close = { [weak panel] in
             guard let panel else { return }
             panel.orderOut(nil)
             windows.removeAll { $0 === panel }
-        })
+        }
+        panel.contentView = NSHostingView(rootView: PinView(image: capture.image, drag: { [weak panel] phase in
+            panel?.drag(phase)
+        }, perform: { action in
+            switch action {
+            case .copy: capture.writeToPasteboard()
+            case .save: capture.saveWithPanel()
+            case .edit: onEdit?(capture); close()
+            case .close: close()
+            }
+        }))
         panel.center()
         panel.orderFrontRegardless()
         windows.append(panel)
@@ -223,29 +246,55 @@ enum PinWindow {
 }
 
 private final class PinPanel: NSPanel {
+    private var grab: CGPoint?  // pointer offset from the window origin while dragging
+
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+
+    /// SwiftUI swallows the mouse, so the window is moved by hand from a drag gesture.
+    func drag(_ ended: Bool) {
+        let mouse = NSEvent.mouseLocation
+        if ended { grab = nil; return }
+        if grab == nil { grab = CGPoint(x: mouse.x - frame.minX, y: mouse.y - frame.minY) }
+        if let grab { setFrameOrigin(CGPoint(x: mouse.x - grab.x, y: mouse.y - grab.y)) }
+    }
 }
 
 private struct PinView: View {
+    enum Action { case copy, save, edit, close }
     let image: NSImage
-    let close: () -> Void
+    let drag: (_ ended: Bool) -> Void
+    let perform: (Action) -> Void
     @State private var hovering = false
 
     var body: some View {
         Image(nsImage: image)
             .resizable()
             .aspectRatio(contentMode: .fit)
-            .overlay(alignment: .topTrailing) {
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { _ in drag(false) }
+                .onEnded { _ in drag(true) })
+            .overlay(alignment: .bottom) {
                 if hovering {
-                    Button(action: close) {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 18))
-                            .symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6))
+                    HStack(spacing: 2) {
+                        button("doc.on.doc", "Copy") { perform(.copy) }
+                        button("square.and.arrow.down", "Save…") { perform(.save) }
+                        button("pencil.tip.crop.circle", "Edit") { perform(.edit) }
+                        button("xmark", "Close") { perform(.close) }
                     }
-                    .buttonStyle(.plain)
-                    .padding(6)
+                    .padding(3)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(8)
+                    .transition(.opacity)
                 }
             }
             .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+    }
+
+    private func button(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 24, height: 20) }
+            .buttonStyle(HoverButtonStyle())
+            .help(help)
     }
 }

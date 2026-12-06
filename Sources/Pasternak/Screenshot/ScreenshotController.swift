@@ -17,6 +17,14 @@ final class ScreenshotController {
         thumbnails.onEdit = { [weak self] capture in self?.openEditor(png: capture.png) }
     }
 
+    /// History card actions.
+    func save(png: Data) { Capture.from(png: png)?.saveWithPanel() }
+
+    func pin(png: Data) {
+        guard let capture = Capture.from(png: png) else { return NSSound.beep() }
+        PinWindow.show(capture) { [weak self] in self?.openEditor(png: $0.png) }
+    }
+
     /// Opens any PNG (a fresh capture or an image card) in the editor; the result is a new history item.
     func openEditor(png: Data) {
         guard let rep = NSBitmapImageRep(data: png), let image = rep.cgImage else { return NSSound.beep() }
