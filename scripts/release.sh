@@ -3,10 +3,15 @@
 # notarized when possible. Notarization uses the Keychain profile "pasternak", made once with
 #   xcrun notarytool store-credentials pasternak --apple-id <Apple ID> --team-id <Team ID>
 # Without a Developer ID certificate or that profile the DMG is still built, unsigned / not notarized.
-# A notarized build also updates docs/appcast.xml (Sparkle feed at https://pasternak.app/appcast.xml; Cloudflare Pages serves docs/), signed with the
-# EdDSA key "pasternak" in the login Keychain. Publish: commit docs/appcast.xml and create the GitHub release
-# v<version> with the DMG attached.
+# A notarized build also updates docs/appcast.xml (Sparkle feed at https://pasternak.app/appcast.xml, deployed by scripts/deploy-site.sh), signed with the
+# EdDSA key "pasternak" in the login Keychain.
+#   scripts/release.sh            build, sign, notarize, update docs/appcast.xml; publishes nothing
+#   scripts/release.sh --publish  also creates the GitHub release v<version> with the DMG, then deploys docs/ (site +
+#                                 appcast) with scripts/deploy-site.sh. The release goes first so the feed never
+#                                 points at a DMG that isn't downloadable yet. Commit docs/appcast.xml afterwards.
 set -euo pipefail
+PUBLISH=false
+[ "${1:-}" = "--publish" ] && PUBLISH=true
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$(dirname "$0")/.."
 
@@ -85,3 +90,11 @@ cp "$DMG" "$FEED/"
 cp "$FEED/appcast.xml" docs/appcast.xml
 echo "Updated docs/appcast.xml"
 echo "Built $DMG"
+
+if $PUBLISH; then
+    gh release create "v$VERSION" "$DMG" --repo Pickausernaame/pasternak --title "Pasternak $VERSION" --generate-notes
+    scripts/deploy-site.sh
+    echo "Published v$VERSION. Commit docs/appcast.xml."
+else
+    echo "To publish: scripts/release.sh --publish (or gh release create v$VERSION + scripts/deploy-site.sh)."
+fi

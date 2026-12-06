@@ -1,0 +1,9 @@
+{
+  "name": "pasternak-site",
+  "private": true,
+  "type": "module",
+  "description": "Deploys docs/ (landing page and Sparkle appcast) to pasternak.app: scripts/deploy-site.sh",
+  "devDependencies": {
+    "cf": "1.0.0-rc.7"
+  }
+}

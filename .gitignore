@@ -7,3 +7,5 @@ build/
 .env*
 docs/specs/
 docs/superpowers/
+site/node_modules/
+site/.cloudflare/

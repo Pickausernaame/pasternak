@@ -15,7 +15,11 @@ read the history and images. No cloud and no network beyond opt-in update checks
   `/Applications/Pasternak.app` and links `~/.local/bin/pasternak` (`--no-install` to skip).
 - `scripts/release.sh` builds `build/Pasternak-<version>.dmg` (drag-to-Applications window, background from
   `scripts/dmg/`), signs it with the Developer ID and notarizes it via the `pasternak` notarytool Keychain profile.
-- Ad-hoc signing means macOS forgets Accessibility, Screen Recording and Keychain grants after every rebuild.
+  `--publish` also creates the GitHub release and runs `scripts/deploy-site.sh`.
+- `scripts/deploy-site.sh` deploys `docs/` (landing page + `appcast.xml`) to pasternak.app: a static-assets Cloudflare
+  Worker configured in `site/cloudflare.config.ts`, via the `cf` CLI and its own login (`cf auth login`; no tokens in
+  the repo). It uploads only git-tracked files and refuses anything that looks like a credential.
+- Builds signed with the Developer ID keep their grants across rebuilds. Ad-hoc signing means macOS forgets Accessibility, Screen Recording and Keychain grants after every rebuild.
 
 ## Layout
 Three SwiftPM targets (`Package.swift`):
@@ -70,8 +74,8 @@ Key: Keychain generic password, service `local.pasternak.app`, account `history-
 ## Rules that must hold
 - A secret's value never reaches an AI client: MCP gets masks and a `$(pasternak get <id>)` substitution only;
   `reveal` is CLI-only and may require Touch ID. Images whose OCR found a secret are not shared either.
-- Nothing leaves the machine. The one exception is Sparkle's opt-in update check (`appcast.xml` on pasternak.app via
-  Cloudflare Pages, which serves `docs/` from main; DMGs on GitHub Releases, no system profiling). Do not add other network calls, analytics or cloud sync.
+- Nothing leaves the machine. The one exception is Sparkle's opt-in update check (`appcast.xml` on pasternak.app, a
+  Cloudflare Worker serving `docs/` via `scripts/deploy-site.sh`; DMGs on GitHub Releases, no system profiling). Do not add other network calls, analytics or cloud sync.
 - Agent screenshots and recordings stay opt-in (`Prefs.allowAgentScreenshots`), are always visible to the user
   (thumbnail, red outline + Stop), and never capture ignored apps.
 - Pasternak marks its own pasteboard writes (`CaptureFilter.ownMarkerType`) so they aren't stored twice.
