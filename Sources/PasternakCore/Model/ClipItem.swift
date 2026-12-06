@@ -22,6 +22,13 @@ public struct SourceApp: Codable, Hashable, Sendable {
 
     /// Items from before the flag existed were stored with the source name "AI".
     public var fromAgent: Bool { isAgent == true || (bundleID == nil && name == "AI") }
+
+    /// An agent's signature is "Client #tag · label": `agentName` is the client, `agentTag` the rest ("#1a2b · reviewer").
+    public var agentName: String { name.components(separatedBy: " #").first ?? name }
+    public var agentTag: String? {
+        guard let range = name.range(of: " #") else { return nil }
+        return String(name[name.index(after: range.lowerBound)...])
+    }
 }
 
 public enum ClipKind: String, Codable, Sendable {

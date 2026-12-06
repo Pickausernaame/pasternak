@@ -67,6 +67,22 @@ struct MCPServerTests {
         #expect(labeled == plain + " · reviewer")
     }
 
+    /// Cards show the client on one line and the session tag and label on a second, so neither gets cut off.
+    /// Clients spell their names in many ways ("Roo Code", "Roo-Code"); all map to one display name.
+    @Test func knownClientsAreMatchedLoosely() {
+        #expect(AgentClients.displayName(client: "Roo-Code") == "Roo Code")
+        #expect(AgentClients.displayName(client: "Visual Studio Code - Insiders") == "VS Code")
+        #expect(AgentClients.displayName(client: "JetBrains-IU-copilot-intellij") == "JetBrains AI")
+        #expect(AgentClients.displayName(client: "claude-ai") == "Claude")
+        #expect(AgentClients.displayName(client: "my-agent") == "my-agent")
+    }
+
+    @MainActor @Test func agentSourceSplitsClientFromTag() {
+        let labeled = AIService.source("Claude Code #ccde · test")
+        #expect(labeled.agentName == "Claude Code" && labeled.agentTag == "#ccde · test")
+        #expect(AIService.aiSource.agentName == "AI" && AIService.aiSource.agentTag == nil)
+    }
+
     /// Models can't watch video: stop_recording must hand back still frames plus the file paths.
     @Test func stopRecordingReturnsFramesAndPaths() async throws {
         let server = MCPServer(send: { request in

@@ -56,15 +56,14 @@ struct RibbonView: View {
                 model.hideAgentItems.toggle()
                 UserDefaults.standard.set(model.hideAgentItems, forKey: Prefs.hideAgentItems)
             } label: {
-                Image(systemName: "sparkles")
-                    .overlay {
-                        if model.hideAgentItems {  // crossed out: agent items are hidden
-                            Capsule().frame(width: 1.6, height: 19).rotationEffect(.degrees(-45))
-                        }
-                    }
-                    .frame(width: 30, height: 30)
-                    .foregroundStyle(model.hideAgentItems ? Color.accentColor : Color.primary)
-                    .background(.quaternary.opacity(model.hideAgentItems ? 1 : 0.6), in: Circle())
+                // A toggle: highlighted while items added by agents are hidden.
+                Text("Hide AI")
+                    .font(.system(size: 12, weight: .medium))
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .foregroundStyle(model.hideAgentItems ? Color.white : Color.primary)
+                    .background(model.hideAgentItems ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)),
+                                in: Capsule())
             }
             .buttonStyle(.plain)
             .help(model.hideAgentItems ? "Show items added by AI agents" : "Hide items added by AI agents")

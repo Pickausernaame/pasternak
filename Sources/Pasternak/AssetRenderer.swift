@@ -353,7 +353,7 @@ enum AssetRenderer {
         return gif(frames)
     }
 
-    /// The ✦ button hiding and showing what agents added (dark).
+    /// The Hide AI button hiding and showing what agents added (dark).
     static func agentFilterGIF(_ model: PanelViewModel) -> Data? {
         var frames: [(CGImage?, Double)] = []
         for hide in [false, true] {

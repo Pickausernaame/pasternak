@@ -39,12 +39,17 @@ struct CardView: View {
 
     private var header: some View {
         HStack(spacing: 7) {
-            Image(nsImage: AppIcons.icon(for: item.source.bundleID))
+            Image(nsImage: item.source.fromAgent ? AppIcons.agentIcon(for: item.source.agentName)
+                                                 : AppIcons.icon(for: item.source.bundleID))
                 .resizable()
                 .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 0) {
-                Text(item.source.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                if let host = item.sourceURL?.host() {
+                Text(item.source.fromAgent ? item.source.agentName : item.source.name)
+                    .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                if item.source.fromAgent, let tag = item.source.agentTag {
+                    Text(tag).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                        .help(item.source.name)
+                } else if let host = item.sourceURL?.host() {
                     Text(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
                         .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                         .help(item.sourceURL?.absoluteString ?? "")
@@ -157,6 +162,33 @@ enum AppIcons {
         cache[bundleID] = icon
         return icon
     }
+
+    /// The icon of the agent's own app when it is installed (Claude, ChatGPT, Cursor…), else a sparkle.
+    /// Pasternak ships no third-party logos: macOS provides the icons of apps the user has.
+    static func agentIcon(for agentName: String) -> NSImage {
+        let key = "agent:" + agentName
+        if let cached = cache[key] { return cached }
+        let installed = AgentClients.bundleIDs(for: agentName)
+            .first { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        let icon = installed.map { icon(for: $0) } ?? agentFallback
+        cache[key] = icon
+        return icon
+    }
+
+    private static let agentFallback: NSImage = {
+        let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+            .applying(.init(paletteColors: [.white]))
+        let glyph = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "AI agent")?.withSymbolConfiguration(config)
+        return NSImage(size: NSSize(width: 20, height: 20), flipped: false) { rect in
+            NSColor.systemPurple.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
+            if let glyph {
+                let size = glyph.size
+                glyph.draw(in: NSRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height))
+            }
+            return true
+        }
+    }()
 }
 
 enum RelativeTime {

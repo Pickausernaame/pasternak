@@ -80,7 +80,7 @@ struct EditorView: View {
                 set: { setColor(NSColor($0)) }
             ), supportsOpacity: false)
             .labelsHidden()
-            .help("Color")
+            .help("Color of new marks and the selected one")
             HStack(spacing: 2) {
                 Text("#").foregroundStyle(.secondary)
                 TextField("FF3B30", text: $hexText)
@@ -108,27 +108,30 @@ struct EditorView: View {
                 }
                 .buttonStyle(.borderless)
                 .background(model.widthIndex == i ? Color.accentColor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 6))
-                .help("Line width")
+                .help(["Thin line", "Medium line", "Thick line"][min(i, 2)])
             }
             Divider().frame(height: 20)
             Button {
                 Task { if !(await model.removeBackground()) { noSubject = true } }
             } label: {
                 if model.isRemovingBackground { ProgressView().controlSize(.small) }
-                else { Label("Remove Background", systemImage: "person.crop.rectangle.badge.plus") }
+                else { Image(systemName: "person.and.background.dotted") }
             }
             .disabled(model.isRemovingBackground)
+            .help("Remove background, keeping only the subject")
             if model.selectedID != nil {
                 Button { model.deleteSelected() } label: { Image(systemName: "trash") }
                     .help("Delete selected (⌫)")
             }
             Spacer()
             Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
-                .keyboardShortcut("z").disabled(!model.canUndo).help("Undo ⌘Z")
+                .keyboardShortcut("z").disabled(!model.canUndo).help("Undo (⌘Z)")
             Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
-                .keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!model.canRedo).help("Redo ⌘⇧Z")
-            Button("Save…") { finishText(); save() }.keyboardShortcut("s")
+                .keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!model.canRedo).help("Redo (⌘⇧Z)")
+            Button { finishText(); save() } label: { Image(systemName: "square.and.arrow.down") }
+                .keyboardShortcut("s").help("Save to a file… (⌘S)")
             Button("Done") { finishText(); done() }.keyboardShortcut(.defaultAction).disabled(model.editingTextID != nil)
+                .help("Copy the edited image and add it to history (Return). The original stays.")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

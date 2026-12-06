@@ -19,16 +19,6 @@ public final class MCPServer {
         return "\(base) · \(label.prefix(30))"
     }
 
-    static func displayName(client raw: String) -> String {
-        switch raw.lowercased() {
-        case "claude-code", "claude code": "Claude Code"
-        case "codex", "codex-mcp-client", "codex_cli_rs": "Codex"
-        case "claude-ai", "claude": "Claude"
-        case "cursor", "cursor-vscode": "Cursor"
-        case "": "AI"
-        default: raw
-        }
-    }
 
 
     public init(send: @escaping Send) { self.send = send }
@@ -46,7 +36,7 @@ public final class MCPServer {
         let params = msg["params"] as? [String: Any] ?? [:]
         switch method {
         case "initialize":
-            client = Self.displayName(client: (params["clientInfo"] as? [String: Any])?["name"] as? String ?? "")
+            client = AgentClients.displayName(client: (params["clientInfo"] as? [String: Any])?["name"] as? String ?? "")
             return reply(id, result: [
                 "protocolVersion": Self.protocolVersion,
                 "capabilities": ["tools": [String: Any]()],
