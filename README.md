@@ -185,7 +185,7 @@ In the history panel:
 After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.
 After a recording, the thumbnail plays it, copies or saves the MP4, or converts it to a GIF.
 
-**Settings › Stats** shows how much you copy and paste each day (last 30 days), the apps you copy from and paste
+**Settings › Stats** shows how much you copy and paste (last 7 days, 30 days, 90 days or a year), the apps you copy from and paste
 into most, and the most common "from → to" pairs. Only counts are kept, never contents. You choose how long
 (30 days to forever) or turn it off.
 

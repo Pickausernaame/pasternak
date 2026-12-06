@@ -8,8 +8,11 @@ struct StatsPane: View {
     @AppStorage(Prefs.collectStats) private var collect = true
     @AppStorage(Prefs.statsKeepDays) private var keepDays = 365
     @State private var confirmReset = false
+    @AppStorage("statsPeriod") private var period = 30
 
-    private var summary: UsageSummary? { recorder?.summary(days: 30) }
+    private var summary: UsageSummary? { recorder?.summary(days: period) }
+    /// Bars per day for a month, per week for a quarter, per month for a year.
+    private var barUnit: Calendar.Component { period <= 30 ? .day : period <= 90 ? .weekOfYear : .month }
 
     var body: some View {
         Section {
@@ -25,7 +28,14 @@ struct StatsPane: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         if let summary {
-            Section("Last 30 days") {
+            Section {
+                Picker("Period", selection: $period) {
+                    Text("7 days").tag(7)
+                    Text("30 days").tag(30)
+                    Text("90 days").tag(90)
+                    Text("1 year").tag(365)
+                }
+                .pickerStyle(.segmented)
                 chart(summary)
                 LabeledContent("Today", value: totals(summary.days.last))
                 LabeledContent("Daily average", value: average(summary))
@@ -47,15 +57,21 @@ struct StatsPane: View {
     private func chart(_ summary: UsageSummary) -> some View {
         Chart {
             ForEach(summary.days, id: \.date) { day in
-                BarMark(x: .value("Day", date(day.date), unit: .day), y: .value("Count", day.copies))
+                BarMark(x: .value("Day", date(day.date), unit: barUnit), y: .value("Count", day.copies))
                     .foregroundStyle(by: .value("Kind", "Copies"))
                     .position(by: .value("Kind", "Copies"))
-                BarMark(x: .value("Day", date(day.date), unit: .day), y: .value("Count", day.pastes))
+                BarMark(x: .value("Day", date(day.date), unit: barUnit), y: .value("Count", day.pastes))
                     .foregroundStyle(by: .value("Kind", "Pastes"))
                     .position(by: .value("Kind", "Pastes"))
             }
         }
-        .chartXAxis { AxisMarks(values: .stride(by: .day, count: 7)) { AxisValueLabel(format: .dateTime.day().month()) } }
+        .chartXAxis {
+            if period > 90 {
+                AxisMarks(values: .stride(by: .month)) { AxisValueLabel(format: .dateTime.month(.abbreviated)) }
+            } else {
+                AxisMarks(values: .stride(by: .day, count: period > 30 ? 14 : period > 7 ? 7 : 1)) { AxisValueLabel(format: .dateTime.day().month()) }
+            }
+        }
         .frame(height: 140)
     }
 
