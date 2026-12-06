@@ -16,6 +16,7 @@ struct Annotation: Identifiable, Equatable {
     var shape: Shape
     var color: NSColor
     var width: CGFloat  // stroke width in image pixels
+    var filled = true   // text only: on a colored plate, or bare colored letters
 
     var bounds: CGRect {
         switch shape {
@@ -56,13 +57,13 @@ struct Annotation: Identifiable, Equatable {
 final class EditorModel {
     enum Tool: String, CaseIterable { case select, arrow, rect, text, blur, number }
 
-    static let palette: [NSColor] = [.systemRed, .systemOrange, .systemYellow, .systemGreen, .systemBlue, .black]
     static let widths: [CGFloat] = [2, 4, 7]  // in points; multiplied by pixelsPerPoint
 
     var base: CGImage
     var annotations: [Annotation] = []
     var tool: Tool = .arrow
-    var color: NSColor = .systemRed
+    var color: NSColor = NSColor(hex: "FF3B30")!
+    var textBackground = true
     var widthIndex = 1
     var selectedID: UUID?
     var editingTextID: UUID?
@@ -202,13 +203,18 @@ enum AnnotationRenderer {
         case .text(let p, let string):
             let size = Annotation.textSize(string, width: a.width)
             let box = scaled(CGRect(origin: p, size: size), s)
-            ctx.setFillColor(a.color.cgColor)
-            ctx.addPath(CGPath(roundedRect: box, cornerWidth: 6 * s, cornerHeight: 6 * s, transform: nil))
-            ctx.fillPath()
+            if a.filled {
+                ctx.setFillColor(a.color.cgColor)
+                ctx.addPath(CGPath(roundedRect: box, cornerWidth: 6 * s, cornerHeight: 6 * s, transform: nil))
+                ctx.fillPath()
+            } else {
+                // Bare letters: a soft halo in the opposite tone keeps them readable on any picture.
+                ctx.setShadow(offset: .zero, blur: 4 * s, color: a.color.contrastingText.withAlphaComponent(0.8).cgColor)
+            }
             let font = Annotation.font(width: a.width)
             let attributed = NSAttributedString(string: string, attributes: [
                 .font: NSFont.systemFont(ofSize: font.pointSize * s, weight: .semibold),
-                .foregroundColor: a.color == .systemYellow ? NSColor.black : NSColor.white,
+                .foregroundColor: a.filled ? a.color.contrastingText : a.color,
             ])
             drawText(attributed, at: CGPoint(x: box.minX + a.width * 2 * s, y: box.minY + a.width * s), ctx)
         case .number(let c, let n):
@@ -262,4 +268,33 @@ enum AnnotationRenderer {
         tiny.draw(crop, in: CGRect(origin: .zero, size: small))
         return tiny.makeImage()
     }
+}
+
+extension NSColor {
+    /// "#RRGGBB" / "RRGGBB" / "RGB" → sRGB color.
+    convenience init?(hex: String) {
+        var h = hex.trimmingCharacters(in: .whitespaces).uppercased()
+        if h.hasPrefix("#") { h.removeFirst() }
+        if h.count == 3 { h = h.map { "\($0)\($0)" }.joined() }
+        guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
+        self.init(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                  blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
+
+    var hex: String {
+        guard let c = usingColorSpace(.sRGB) else { return "000000" }
+        let v = [c.redComponent, c.greenComponent, c.blueComponent].map { Int(($0 * 255).rounded()).clamped(0, 255) }
+        return String(format: "%02X%02X%02X", v[0], v[1], v[2])
+    }
+
+    /// Black or white, whichever reads better on this color.
+    var contrastingText: NSColor {
+        guard let c = usingColorSpace(.sRGB) else { return .white }
+        let luminance = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
+        return luminance > 0.6 ? .black : .white
+    }
+}
+
+private extension Int {
+    func clamped(_ lo: Int, _ hi: Int) -> Int { Swift.min(Swift.max(self, lo), hi) }
 }

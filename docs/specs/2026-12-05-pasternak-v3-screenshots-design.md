@@ -47,7 +47,9 @@ Not planned at all (user): screen recording / GIF, cloud upload.
 # Step 2: minimal annotation editor (approved; user added background removal)
 - **Opens from** the thumbnail's Edit, or ⌘E on an image card in the ribbon.
 - **Tools:** Select V, Arrow A, Rectangle R, Text T, Blur B (pixelate, irreversible once exported), Number N (1, 2, 3… auto).
-- **Style:** 6 colors (red default), 3 widths.
+- **Style (user changed it):** system color picker + hex field (red FF3B30 default), 3 widths.
+- **Text:** on a colored plate or plain letters (toggle shown with the Text tool or a selected text; plain gets a soft halo).
+- **Blur** uses an eye-slash icon: it is for hiding private details.
 - **Editing:** select, move and delete (⌫) annotations; ⌘Z / ⌘⇧Z.
 - **Remove Background:** Vision foreground-instance mask, gives a transparent PNG. Undoable. "No subject found" if empty.
 - **Output:**

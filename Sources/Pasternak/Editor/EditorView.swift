@@ -10,6 +10,7 @@ struct EditorView: View {
     @State private var moving: Annotation?
     @State private var textValue = ""
     @State private var noSubject = false
+    @State private var hexText = ""
     @FocusState private var textFocused: Bool
 
     var body: some View {
@@ -29,10 +30,11 @@ struct EditorView: View {
                         TextField("Text", text: $textValue)
                             .textFieldStyle(.plain)
                             .font(.system(size: Annotation.font(width: a.width).pointSize * scale, weight: .semibold))
-                            .foregroundStyle(a.color == .systemYellow ? .black : .white)
+                            .foregroundStyle(Color(nsColor: a.filled ? a.color.contrastingText : a.color))
                             .padding(.horizontal, a.width * 2 * scale)
                             .padding(.vertical, a.width * scale)
-                            .background(Color(nsColor: a.color), in: RoundedRectangle(cornerRadius: 6 * scale))
+                            .background(a.filled ? Color(nsColor: a.color) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 6 * scale))
                             .fixedSize()
                             .offset(x: p.x * scale, y: p.y * scale)
                             .focused($textFocused)
@@ -66,10 +68,31 @@ struct EditorView: View {
                 .help(help(tool))
             }
             Divider().frame(height: 20)
-            ForEach(EditorModel.palette, id: \.self) { color in
-                Circle().fill(Color(nsColor: color)).frame(width: 16, height: 16)
-                    .overlay(Circle().stroke(Color.primary, lineWidth: model.color == color ? 2 : 0).padding(-3))
-                    .onTapGesture { model.color = color; recolorSelection(color) }
+            ColorPicker("", selection: Binding(
+                get: { Color(nsColor: model.color) },
+                set: { setColor(NSColor($0)) }
+            ), supportsOpacity: false)
+            .labelsHidden()
+            .help("Color")
+            HStack(spacing: 2) {
+                Text("#").foregroundStyle(.secondary)
+                TextField("FF3B30", text: $hexText)
+                    .textFieldStyle(.plain)
+                    .font(.system(.body, design: .monospaced))
+                    .frame(width: 62)
+                    .onSubmit { if let c = NSColor(hex: hexText) { setColor(c) } else { hexText = model.color.hex } }
+            }
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+            .help("Hex color, Return to apply")
+            .onAppear { hexText = model.color.hex }
+            if model.tool == .text || selectedText != nil {
+                Button { toggleTextBackground() } label: {
+                    Image(systemName: textBackgroundOn ? "character.textbox" : "character").frame(width: 26, height: 22)
+                }
+                .buttonStyle(.borderless)
+                .background(textBackgroundOn ? Color.accentColor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .help(textBackgroundOn ? "Text on a colored background (click for plain text)" : "Plain text (click for a background)")
             }
             Divider().frame(height: 20)
             ForEach(EditorModel.widths.indices, id: \.self) { i in
@@ -106,7 +129,7 @@ struct EditorView: View {
         case .arrow: "arrow.up.right"
         case .rect: "rectangle"
         case .text: "textformat"
-        case .blur: "square.grid.3x3.fill"
+        case .blur: "eye.slash"
         case .number: "1.circle"
         }
     }
@@ -117,7 +140,7 @@ struct EditorView: View {
         case .arrow: "Arrow (A)"
         case .rect: "Rectangle (R)"
         case .text: "Text (T)"
-        case .blur: "Blur (B)"
+        case .blur: "Pixelate to hide private details (B)"
         case .number: "Numbered step (N)"
         }
     }
@@ -215,7 +238,8 @@ struct EditorView: View {
                                                 width: model.strokeWidth))
         case .text:
             model.checkpoint()
-            let a = Annotation(shape: .text(p, ""), color: model.color, width: model.strokeWidth)
+            var a = Annotation(shape: .text(p, ""), color: model.color, width: model.strokeWidth)
+            a.filled = model.textBackground
             model.annotations.append(a)
             textValue = ""
             model.editingTextID = a.id
@@ -231,6 +255,31 @@ struct EditorView: View {
         else { return }
         let text = textValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { model.annotations.remove(at: i) } else { model.annotations[i].shape = .text(p, text) }
+    }
+
+    private func setColor(_ color: NSColor) {
+        let c = color.usingColorSpace(.sRGB) ?? color
+        model.color = c
+        hexText = c.hex
+        recolorSelection(c)
+    }
+
+    private var selectedText: Annotation? {
+        let id = model.editingTextID ?? model.selectedID
+        guard let a = model.annotations.first(where: { $0.id == id }), case .text = a.shape else { return nil }
+        return a
+    }
+
+    private var textBackgroundOn: Bool { selectedText?.filled ?? model.textBackground }
+
+    private func toggleTextBackground() {
+        let on = !textBackgroundOn
+        model.textBackground = on
+        if var a = selectedText {
+            model.checkpoint()
+            a.filled = on
+            model.update(a)
+        }
     }
 
     private func recolorSelection(_ color: NSColor) {
