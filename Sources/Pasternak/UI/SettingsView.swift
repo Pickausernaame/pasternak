@@ -85,7 +85,7 @@ struct SettingsView: View {
                         Spacer()
                         Button("Check Now") { updates.checkNow() }
                     }
-                    Text("Once a day Pasternak downloads a small list of releases from GitHub; nothing about you or your clipboard is sent. Updates are signed and verified before they install.")
+                    Text("Once a day Pasternak downloads a small list of releases from pasternak.app; nothing about you or your clipboard is sent. Updates are signed and verified before they install.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

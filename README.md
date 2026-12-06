@@ -238,10 +238,11 @@ mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
 
 - Everything lives in `~/Library/Application Support/Pasternak/`, encrypted with AES-GCM.
   The key is in your login Keychain and never leaves your Mac.
-- Pasternak makes one kind of network request, and only if you allow it: once a day it checks GitHub for a new
-  version (Sparkle asks on the second launch; **Settings › General › Updates** turns it off). It downloads
-  `appcast.xml` and, when you choose to update, the signed DMG. Nothing about you or your clipboard is sent;
-  GitHub sees your IP address. No cloud sync, no analytics.
+- Pasternak makes one kind of network request, and only if you allow it: once a day it checks for a new version
+  (Sparkle asks on the second launch; **Settings › General › Updates** turns it off). It downloads
+  `appcast.xml` from pasternak.app (served by Cloudflare) and, when you choose to update, the signed DMG from
+  GitHub Releases. Nothing about you or your clipboard is sent; those servers see your IP address.
+  No cloud sync, no analytics.
 - OCR and background removal run on device (Apple Vision).
 - Copies that password managers mark as concealed are stored as secrets, masked everywhere.
 - A secret survives one paste: after ⌘V Pasternak empties the clipboard. It stays in history, masked,
@@ -256,8 +257,6 @@ Found a security issue? Please use [private vulnerability reporting](../../secur
 ## FAQ
 
 **Why macOS 26 only?** Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs, and it's a one-person project.
-
-**Why isn't it signed?** Signing and notarization need a paid Apple Developer account. It's planned.
 
 **How do I delete everything?** Quit Pasternak, delete `~/Library/Application Support/Pasternak/`
 and the `local.pasternak.app` item in Keychain Access.

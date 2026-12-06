@@ -3,7 +3,7 @@
 # notarized when possible. Notarization uses the Keychain profile "pasternak", made once with
 #   xcrun notarytool store-credentials pasternak --apple-id <Apple ID> --team-id <Team ID>
 # Without a Developer ID certificate or that profile the DMG is still built, unsigned / not notarized.
-# A notarized build also updates docs/appcast.xml (Sparkle feed, served by GitHub Pages), signed with the
+# A notarized build also updates docs/appcast.xml (Sparkle feed at https://pasternak.app/appcast.xml; Cloudflare Pages serves docs/), signed with the
 # EdDSA key "pasternak" in the login Keychain. Publish: commit docs/appcast.xml and create the GitHub release
 # v<version> with the DMG attached.
 set -euo pipefail

@@ -70,8 +70,8 @@ Key: Keychain generic password, service `local.pasternak.app`, account `history-
 ## Rules that must hold
 - A secret's value never reaches an AI client: MCP gets masks and a `$(pasternak get <id>)` substitution only;
   `reveal` is CLI-only and may require Touch ID. Images whose OCR found a secret are not shared either.
-- Nothing leaves the machine. The one exception is Sparkle's opt-in update check (`appcast.xml` on GitHub Pages,
-  DMGs on GitHub Releases, no system profiling). Do not add other network calls, analytics or cloud sync.
+- Nothing leaves the machine. The one exception is Sparkle's opt-in update check (`appcast.xml` on pasternak.app via
+  Cloudflare Pages, which serves `docs/` from main; DMGs on GitHub Releases, no system profiling). Do not add other network calls, analytics or cloud sync.
 - Agent screenshots and recordings stay opt-in (`Prefs.allowAgentScreenshots`), are always visible to the user
   (thumbnail, red outline + Stop), and never capture ignored apps.
 - Pasternak marks its own pasteboard writes (`CaptureFilter.ownMarkerType`) so they aren't stored twice.

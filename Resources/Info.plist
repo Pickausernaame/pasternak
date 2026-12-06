@@ -19,7 +19,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.0</string>
 	<key>SUFeedURL</key>
-	<string>https://pickausernaame.github.io/pasternak/appcast.xml</string>
+	<string>https://pasternak.app/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>SAiDejltfxdTNixkcShvJ+GTETQLvVkFVx4rYC/DNd0=</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>
