@@ -115,9 +115,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         promptForAccessibilityOnce()
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        quitSender = quitEventSender()
+        return .terminateNow
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        relaunchIfQuitBySystemSettings()
         saveTask?.cancel()
         saver?.saveAndWait(historyFile)
+    }
+
+    /// System Settings' "Quit & Reopen" (after granting a permission) only quits a menu-bar app and
+    /// never reopens it. If the quit came from System Settings, start a fresh copy once this one has exited.
+    private var quitSender: String?
+
+    private func quitEventSender() -> String? {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              let pid = event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value
+        else { return nil }
+        return NSRunningApplication(processIdentifier: pid_t(pid))?.bundleIdentifier ?? "pid \(pid)"
+    }
+
+    private func relaunchIfQuitBySystemSettings() {
+        log.notice("Quit requested by \(self.quitSender ?? "Pasternak itself", privacy: .public)")
+        guard let sender = quitSender,
+              sender.hasPrefix("com.apple.systempreferences") || sender.hasPrefix("com.apple.settings")
+        else { return }
+        log.notice("Quit by System Settings (\(sender, privacy: .public)), relaunching")
+        let sh = Process()
+        sh.executableURL = URL(fileURLWithPath: "/bin/sh")
+        sh.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"",
+                        Bundle.main.bundlePath]
+        try? sh.run()
     }
 
     // MARK: Saving
