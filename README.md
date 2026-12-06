@@ -14,12 +14,10 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
 
 </div>
 
-<!-- Hero: an 8–10 s GIF (copy → ⌘⇧V → type to search → paste), light and dark variants:
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.gif">
-  <img src="docs/assets/hero-light.gif" alt="Pasternak in action" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/history-dark.png">
+  <img src="docs/assets/history-light.png" alt="Pasternak's history panel: recent text, a link, code, a masked token and a screenshot" width="100%">
 </picture>
--->
 
 ## Why Pasternak
 
@@ -30,6 +28,26 @@ Local, encrypted, and ready for Claude Code and Codex over MCP.
   and the history never leaves your Mac.
 
 ## Features
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<img src="docs/assets/search.gif" alt="Typing “sign” finds a screenshot by the text in it and an email" width="100%">
+<br><b>Search everything</b><br><sub>Even the words inside screenshots.</sub>
+</td>
+<td width="33%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/secrets-dark.png">
+  <img src="docs/assets/secrets-light.png" alt="A screenshot card and a GitHub token shown masked" width="100%">
+</picture>
+<br><b>Secrets masked</b><br><sub>Tokens are recognized and hidden; agents never get them.</sub>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/annotate.png" alt="A sign-up form with a pixelated email, a box and arrow on the button, and numbered steps" width="100%">
+<br><b>Annotate</b><br><sub>Arrows, boxes, text, steps and pixelation. Agents can draw too.</sub>
+</td>
+</tr>
+</table>
 
 <table>
 <tr>
