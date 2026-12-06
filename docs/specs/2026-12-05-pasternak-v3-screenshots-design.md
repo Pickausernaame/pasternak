@@ -41,3 +41,26 @@ Not planned at all (user): screen recording / GIF, cloud upload.
 - Selection → pixel crop rect: points to pixels at 2× scale, AppKit (bottom-left) to image (top-left) flip,
   and a secondary display with a non-zero origin. These are the classic off-by-a-screen bugs.
 - A captured screenshot lands in history as a `Screenshot` image, and the clipboard write is not captured again.
+
+---
+
+# Step 2: minimal annotation editor (approved; user added background removal)
+- **Opens from** the thumbnail's Edit, or ⌘E on an image card in the ribbon.
+- **Tools:** Select V, Arrow A, Rectangle R, Text T, Blur B (pixelate, irreversible once exported), Number N (1, 2, 3… auto).
+- **Style:** 6 colors (red default), 3 widths.
+- **Editing:** select, move and delete (⌫) annotations; ⌘Z / ⌘⇧Z.
+- **Remove Background:** Vision foreground-instance mask, gives a transparent PNG. Undoable. "No subject found" if empty.
+- **Output:**
+  - Copy ⌘C, Save… ⌘S, Done ↩ (= copy + close).
+  - The result is a new history item at the top (the original stays) plus the clipboard.
+
+# Step 3: scrolling capture (my calls, user asked to build it)
+- **⌥⇧4:** select an area with the usual overlay. Pasternak then scrolls the content under it automatically:
+  - synthetic scroll-wheel events at the selection's center (uses the existing Accessibility permission);
+  - captures the area after each step and stitches the frames.
+- **Stitching:**
+  - Rows that stay identical at the same position in consecutive frames are a sticky header/footer. They are kept once, at the top and bottom.
+  - The scroll offset is the smallest shift where ≥ 95 % of overlapping content rows match.
+- **Stops when:** the content no longer moves (end of page), Esc, no reliable overlap (keeps what it has), or 30 000 px height.
+- **Result:** same delivery as other screenshots (history + clipboard + thumbnail).
+- **Test (key risk):** synthetic tall image with a sticky header and footer, scrolled by uneven steps, stitches back to the exact original.

@@ -67,6 +67,8 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
     public var pinnedAt: Date?
     /// Text recognized on an image (OCR); "" once recognition ran and found nothing.
     public var ocrText: String?
+    /// Web page a browser copy came from.
+    public var sourceURL: URL?
 
     public init(id: UUID = UUID(), kind: ClipKind, createdAt: Date, source: SourceApp,
                 representations: [StoredRepresentation], plainText: String? = nil, url: URL? = nil,
@@ -97,7 +99,7 @@ extension ClipItem {
     /// Searchable text of a non-secret item (content, URL, file names, source app).
     public var contentSearchText: String {
         ([plainText, url?.absoluteString, ocrText] + fileURLs.map(\.lastPathComponent)
-            + [source.name, isPinned ? "pinned" : nil])
+            + [source.name, sourceURL?.host(), isPinned ? "pinned" : nil])
             .compactMap { $0 }
             .joined(separator: "\n")
     }

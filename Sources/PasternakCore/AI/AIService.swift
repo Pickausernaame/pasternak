@@ -78,6 +78,6 @@ public final class AIService {
         return ItemSummary(id: item.shortID, kind: item.kind.rawValue, source: item.source.name,
                            createdAt: iso.string(from: item.createdAt), preview: preview, isSecret: item.isSecret,
                            size: item.byteSize, files: item.kind == .files && !item.isSecret ? item.fileURLs.map(\.path) : nil,
-                           pinned: item.isPinned)
+                           pinned: item.isPinned, sourceURL: item.sourceURL?.absoluteString)
     }
 }

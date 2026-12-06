@@ -21,9 +21,11 @@ public struct ItemSummary: Codable, Equatable, Sendable {
     public var size: Int
     public var files: [String]?
     public var pinned: Bool = false
+    public var sourceURL: String?
 
     enum CodingKeys: String, CodingKey {
         case id, kind, source, preview, size, files, pinned
+        case sourceURL = "source_url"
         case createdAt = "created_at"
         case isSecret = "is_secret"
     }

@@ -8,13 +8,19 @@ public enum PBType {
     public static let fileURL = "public.file-url"
     public static let png = "public.png"
     public static let tiff = "public.tiff"
+    public static let chromiumSourceURL = "org.chromium.source-url"
+    public static let firefoxSourceURL = "text/x-moz-url-priv"
+    /// Set by the reader from Safari's web archive (main resource URL).
+    public static let sourcePage = "local.pasternak.source-page"
 }
 
 public enum Classifier {
     static let thumbnailMaxPixels = 400
 
     public static func classify(_ snapshot: PasteboardSnapshot, source: SourceApp, now: Date) -> ClipItem? {
-        var items = snapshot.items.filter { !$0.isEmpty }
+        var items = snapshot.items
+        let sourceURL = takeSourcePage(from: &items)
+        items = items.filter { !$0.isEmpty }
         guard !items.isEmpty else { return nil }
         let types = Set(items.flatMap(\.keys))
 
@@ -68,11 +74,31 @@ public enum Classifier {
             }
         }
 
-        return ClipItem(kind: kind, createdAt: now, source: source, representations: reps,
-                        plainText: plainText, url: url, fileURLs: fileURLs, thumbnailPNG: thumbnail,
-                        byteSize: reps.reduce(0) { $0 + ($1.inline?.count ?? 0) },
-                        contentHash: sha256(primary), searchText: "")
-            .withSearchText()
+        var item = ClipItem(kind: kind, createdAt: now, source: source, representations: reps,
+                            plainText: plainText, url: url, fileURLs: fileURLs, thumbnailPNG: thumbnail,
+                            byteSize: reps.reduce(0) { $0 + ($1.inline?.count ?? 0) },
+                            contentHash: sha256(primary), searchText: "")
+        item.sourceURL = sourceURL
+        return item.withSearchText()
+    }
+
+    /// The web page a browser copy came from. These types are removed: they are metadata, not content.
+    /// Chromium browsers (Chrome, Arc, Edge, Brave…), Firefox, and Safari (via the reader, see `PBType.sourcePage`).
+    static func takeSourcePage(from items: inout [[String: Data]]) -> URL? {
+        var found: URL?
+        for i in items.indices {
+            for type in [PBType.chromiumSourceURL, PBType.sourcePage, PBType.firefoxSourceURL] {
+                guard let data = items[i].removeValue(forKey: type), found == nil else { continue }
+                let text = type == PBType.firefoxSourceURL
+                    ? String(data: data, encoding: .utf16LittleEndian) : String(data: data, encoding: .utf8)
+                let first = text?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+                if let url = URL(string: first.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "\0", with: "")),
+                   ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                    found = url
+                }
+            }
+        }
+        return found
     }
 
     /// Returns PNG bytes of the first image in the snapshot. A TIFF without a PNG sibling is

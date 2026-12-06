@@ -15,10 +15,20 @@ public final class SystemPasteboardReader: PasteboardReading {
     static func isSkipped(_ type: String) -> Bool {
         type.hasPrefix("dyn.")
             || type.hasPrefix("com.microsoft.ole.source")
-            || type.hasPrefix("org.chromium.")
+            || (type.hasPrefix("org.chromium.") && type != PBType.chromiumSourceURL)
             || type.hasPrefix("com.apple.pasteboard.promised-")
             || ["com.apple.webarchive", "Apple Web Archive pasteboard type", "com.apple.NSFilePromiseItemMetaData",
                 "com.apple.notes.richtext", "com.apple.is-remote-clipboard"].contains(type)
+    }
+
+    /// Safari puts the page into a web archive; read just its main resource URL (archives are skipped otherwise).
+    static func safariPage(_ item: NSPasteboardItem) -> Data? {
+        guard let type = item.types.first(where: { $0.rawValue == "com.apple.webarchive" }),
+              let data = item.data(forType: type), data.count < 8 * 1024 * 1024,
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let main = plist["WebMainResource"] as? [String: Any],
+              let url = main["WebResourceURL"] as? String else { return nil }
+        return Data(url.utf8)
     }
 
     public func snapshot() -> PasteboardSnapshot {
@@ -42,6 +52,7 @@ public final class SystemPasteboardReader: PasteboardReading {
                     total += data.count
                 }
             }
+            if dict[PBType.chromiumSourceURL] == nil, let page = Self.safariPage(item) { dict[PBType.sourcePage] = page }
             result.append(dict)
             if total > CaptureFilter.maxBytes { break }
         }

@@ -42,7 +42,14 @@ struct CardView: View {
             Image(nsImage: AppIcons.icon(for: item.source.bundleID))
                 .resizable()
                 .frame(width: 20, height: 20)
-            Text(item.source.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.source.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                if let host = item.sourceURL?.host() {
+                    Text(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
+                        .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        .help(item.sourceURL?.absoluteString ?? "")
+                }
+            }
             Spacer(minLength: 4)
             if item.isPinned {
                 Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(.orange)
