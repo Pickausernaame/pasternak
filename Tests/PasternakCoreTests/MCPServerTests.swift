@@ -52,15 +52,13 @@ struct MCPServerTests {
         #expect((content.last?["text"] as? String)?.contains("\"width\":10") == true)
     }
 
-    /// Several agents share one history; each item they add says which client and session wrote it.
-    @Test func addTextIsSignedWithClientAndSession() async throws {
+    /// Items an agent adds show which client added them, so the user can tell them apart from their own copies.
+    @Test func addTextShowsClientName() async throws {
         var sent: [AIRequest] = []
         let server = MCPServer(send: { request in sent.append(request); return .error("ok") })
         _ = await server.handle(line: #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","version":"2"}}}"#)
-        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"hi","label":"reviewer"}}}"#)
-        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"yo"}}}"#)
-        #expect(sent.first == .addText("hi", agent: "Claude Code · reviewer"))
-        guard case .addText(_, let agent?) = sent.last else { Issue.record("expected a signed add_text"); return }
-        #expect(agent.hasPrefix("Claude Code #") && agent.count == "Claude Code #".count + 4)
+        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"hi"}}}"#)
+        _ = await server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"yo","label":"reviewer"}}}"#)
+        #expect(sent == [.addText("hi", agent: "Claude Code"), .addText("yo", agent: "Claude Code · reviewer")])
     }
 }

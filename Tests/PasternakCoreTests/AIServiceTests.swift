@@ -37,9 +37,9 @@ struct AIServiceTests {
         var pasted: String?
         let ai = service(pasteboard: { pasted = $0 })
         store.add(Fx.item("older"))
-        _ = await ai.handle(.addText("from the model", agent: "Codex · tests"))
+        _ = await ai.handle(.addText("from the model", agent: "Codex"))
         #expect(store.items[0].plainText == "from the model")
-        #expect(store.items[0].source.name == "Codex · tests")
+        #expect(store.items[0].source.name == "Codex")
         #expect(pasted == "from the model")
     }
 
