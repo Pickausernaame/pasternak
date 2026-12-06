@@ -59,6 +59,11 @@ struct MCPServerTests {
         _ = await server.handle(line: #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","version":"2"}}}"#)
         _ = await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"hi"}}}"#)
         _ = await server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add_text","arguments":{"text":"yo","label":"reviewer"}}}"#)
-        #expect(sent == [.addText("hi", agent: "Claude Code"), .addText("yo", agent: "Claude Code · reviewer")])
+        guard case .addText(_, let plain?) = sent.first, case .addText(_, let labeled?) = sent.last else {
+            Issue.record("expected signed add_text calls")
+            return
+        }
+        #expect(plain.hasPrefix("Claude Code #") && plain.count == "Claude Code #".count + 4)  // same tag all session
+        #expect(labeled == plain + " · reviewer")
     }
 }

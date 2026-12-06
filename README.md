@@ -167,7 +167,7 @@ Settings › AI shows these snippets with your real path, ready to copy.
 | `list_recent` | Latest history items |
 | `search` | Search by text, link, file name or source app |
 | `get_item` | One item in full |
-| `add_text` | Put text on the clipboard and into history (its source shows the agent and an optional label, e.g. "Codex · reviewer") |
+| `add_text` | Put text on the clipboard and into history (its source shows the agent, session and an optional label, e.g. "Codex #1a2b · reviewer") |
 | `get_image` | An image item as a picture the agent can look at |
 | `annotate_image` | Draw arrows, boxes, text, numbers or pixelation; saved as a new item |
 | `take_screenshot` | Full screen or one app's window. **Off by default**: turn on in Settings › AI |

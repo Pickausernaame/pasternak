@@ -9,11 +9,14 @@ public final class MCPServer {
     private let send: Send
     /// Who is on the other end, from `initialize` (e.g. "Claude Code"); shown as the source of items it adds.
     private var client = "AI"
+    /// Tells sessions apart: every client session runs its own `pasternak mcp`, so one tag per server is one per session.
+    private let session = String(format: "%04x", UInt16.random(in: 0...UInt16.max))
 
-    /// "Claude Code · reviewer" when the agent gives a role label, otherwise just "Claude Code".
+    /// "Claude Code #1a2b", plus " · reviewer" when the agent gives a role label.
     private func signature(_ label: Any?) -> String {
-        guard let label = (label as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty else { return client }
-        return "\(client) · \(label.prefix(30))"
+        let base = "\(client) #\(session)"
+        guard let label = (label as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty else { return base }
+        return "\(base) · \(label.prefix(30))"
     }
 
     static func displayName(client raw: String) -> String {
@@ -189,7 +192,7 @@ public final class MCPServer {
         ],
         [
             "name": "add_text",
-            "description": "Add text as the newest clipboard history item and put it on the system clipboard. Existing items are never changed. Its source shows your client name and optional label (e.g. \"Claude Code · reviewer\"), so the user can tell what an agent added.",
+            "description": "Add text as the newest clipboard history item and put it on the system clipboard. Existing items are never changed. Its source shows your client name and session tag, plus an optional label (e.g. \"Claude Code #1a2b · reviewer\"), so the user can tell what an agent added.",
             "inputSchema": ["type": "object", "properties": [
                 "text": ["type": "string"],
                 "label": ["type": "string", "description": "Optional short role, e.g. reviewer; shown after your client name."],
