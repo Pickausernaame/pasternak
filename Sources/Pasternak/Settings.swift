@@ -73,6 +73,15 @@ enum CLIInstaller {
     }
 
     static var claudeCommand: String { "claude mcp add pasternak -- \(link.path) mcp" }
+    /// ChatGPT for Mac and the Codex CLI share ~/.codex/config.toml.
+    static var codexCommand: String { "codex mcp add pasternak -- \(link.path) mcp" }
+    static var codexTOML: String {
+        """
+        [mcp_servers.pasternak]
+        command = "\(link.path)"
+        args = ["mcp"]
+        """
+    }
     static var jsonConfig: String {
         """
         "pasternak": { "command": "\(link.path)", "args": ["mcp"] }

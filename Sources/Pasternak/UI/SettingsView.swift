@@ -126,6 +126,8 @@ struct SettingsView: View {
                 }
                 if let cliError { Text(cliError).font(.caption).foregroundStyle(.red) }
                 copyRow("Claude Code", CLIInstaller.claudeCommand)
+                copyRow("ChatGPT for Mac / Codex (Terminal)", CLIInstaller.codexCommand)
+                copyRow("ChatGPT for Mac / Codex (~/.codex/config.toml)", CLIInstaller.codexTOML)
                 copyRow("Other clients (mcpServers JSON)", CLIInstaller.jsonConfig)
             }
     }
