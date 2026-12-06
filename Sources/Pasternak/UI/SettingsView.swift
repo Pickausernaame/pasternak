@@ -34,14 +34,18 @@ struct SettingsView: View {
 
     let setLaunchAtLogin: (Bool) -> Bool
     let stats: StatsRecorder?
+    let updates: Updates?
+    @State private var autoUpdate = false
     private let defaults: UserDefaults
     private let sounds = Prefs.systemSounds
 
     /// `defaults` and `cliInstalled` are only overridden for README images (pair `defaults` with `.defaultAppStorage`).
     init(pane: Pane, launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool, stats: StatsRecorder? = nil,
-         defaults: UserDefaults = .standard, cliInstalled: Bool = CLIInstaller.isInstalled) {
+         updates: Updates? = nil, defaults: UserDefaults = .standard, cliInstalled: Bool = CLIInstaller.isInstalled) {
         self.pane = pane
         self.stats = stats
+        self.updates = updates
+        _autoUpdate = State(initialValue: updates?.automaticallyChecks ?? false)
         _launchAtLogin = State(initialValue: launchAtLogin)
         self.setLaunchAtLogin = setLaunchAtLogin
         self.defaults = defaults
@@ -70,6 +74,20 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, on in
                         if !setLaunchAtLogin(on) { launchAtLogin = !on }
                     }
+            }
+            if let updates {
+                Section("Updates") {
+                    Toggle("Check for updates automatically", isOn: $autoUpdate)
+                        .onChange(of: autoUpdate) { _, on in updates.automaticallyChecks = on }
+                    HStack {
+                        Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Check Now") { updates.checkNow() }
+                    }
+                    Text("Once a day Pasternak downloads a small list of releases from GitHub; nothing about you or your clipboard is sent. Updates are signed and verified before they install.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Sounds") {
                 soundRow("Play sound on copy", isOn: $soundOnCopy, sound: $copySound)
@@ -233,9 +251,11 @@ final class SettingsWindowController {
     private let launchAtLogin: () -> Bool
     private let setLaunchAtLogin: (Bool) -> Bool
     private let stats: StatsRecorder
+    private let updates: Updates
 
-    init(stats: StatsRecorder, launchAtLogin: @escaping () -> Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
+    init(stats: StatsRecorder, updates: Updates, launchAtLogin: @escaping () -> Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
         self.stats = stats
+        self.updates = updates
         self.launchAtLogin = launchAtLogin
         self.setLaunchAtLogin = setLaunchAtLogin
     }
@@ -247,7 +267,7 @@ final class SettingsWindowController {
             tabs.tabStyle = .toolbar
             for pane in SettingsView.Pane.allCases {
                 let view = SettingsView(pane: pane, launchAtLogin: launchAtLogin(), setLaunchAtLogin: setLaunchAtLogin,
-                                        stats: stats)
+                                        stats: stats, updates: updates)
                 let host = NSHostingController(rootView: view)
                 host.sizingOptions = .preferredContentSize
                 let item = NSTabViewItem(viewController: host)

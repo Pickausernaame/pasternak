@@ -15,7 +15,14 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Pasternak"
 cp "$(dirname "$BIN")/pasternak-cli" "$APP/Contents/MacOS/pasternak-cli"
+# Sparkle (updates). Pasternak isn't sandboxed, so Sparkle's XPC services aren't needed.
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# One version number: the build number Sparkle compares is the marketing version.
+plutil -replace CFBundleVersion -string "$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)" \
+    "$APP/Contents/Info.plist"
 cp Resources/MenuBarIcon.svg "$APP/Contents/Resources/"
 # Icon Composer icon -> Assets.car (native macOS 26 rendering) + AppIcon.icns fallback for older macOS.
 xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --app-icon AppIcon \
@@ -30,6 +37,11 @@ if [ -z "$IDENTITY" ]; then
     SIGN=(--force --options runtime)
     echo "warning: ad-hoc signing; macOS will re-ask for Keychain and Accessibility access after every rebuild." >&2
 fi
+# Inside out, no --deep: Sparkle's helpers, the framework, the CLI, then the app.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+codesign "${SIGN[@]}" -s "$IDENTITY" "$SPARKLE/Versions/B/Autoupdate"
+codesign "${SIGN[@]}" -s "$IDENTITY" "$SPARKLE/Versions/B/Updater.app"
+codesign "${SIGN[@]}" -s "$IDENTITY" "$SPARKLE"
 codesign "${SIGN[@]}" -s "$IDENTITY" "$APP/Contents/MacOS/pasternak-cli"
 codesign "${SIGN[@]}" -s "$IDENTITY" "$APP"
 echo "Built $APP"

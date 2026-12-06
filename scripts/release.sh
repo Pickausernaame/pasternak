@@ -3,6 +3,9 @@
 # notarized when possible. Notarization uses the Keychain profile "pasternak", made once with
 #   xcrun notarytool store-credentials pasternak --apple-id <Apple ID> --team-id <Team ID>
 # Without a Developer ID certificate or that profile the DMG is still built, unsigned / not notarized.
+# A notarized build also updates docs/appcast.xml (Sparkle feed, served by GitHub Pages), signed with the
+# EdDSA key "pasternak" in the login Keychain. Publish: commit docs/appcast.xml and create the GitHub release
+# v<version> with the DMG attached.
 set -euo pipefail
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$(dirname "$0")/.."
@@ -68,6 +71,17 @@ if xcrun notarytool history --keychain-profile pasternak >/dev/null 2>&1; then
     xcrun stapler staple "$DMG"
     spctl -a -t open --context context:primary-signature -v "$DMG"
 else
-    echo "warning: no notarytool profile \"pasternak\"; $DMG is signed but not notarized." >&2
+    echo "warning: no notarytool profile \"pasternak\"; $DMG is signed but not notarized, appcast not updated." >&2
+    echo "Built $DMG"
+    exit 0
 fi
+
+FEED=build/appcast
+rm -rf "$FEED" && mkdir -p "$FEED"
+[ -f docs/appcast.xml ] && cp docs/appcast.xml "$FEED/"
+cp "$DMG" "$FEED/"
+.build/artifacts/sparkle/Sparkle/bin/generate_appcast --account pasternak \
+    --download-url-prefix "https://github.com/Pickausernaame/pasternak/releases/download/v$VERSION/" "$FEED"
+cp "$FEED/appcast.xml" docs/appcast.xml
+echo "Updated docs/appcast.xml"
 echo "Built $DMG"

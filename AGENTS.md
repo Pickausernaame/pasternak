@@ -5,7 +5,7 @@ Guide for AI coding agents (Claude Code, Codex, Cursor…) working on Pasternak.
 ## What this is
 Pasternak is a native macOS menu-bar app: clipboard history with search, pins and OCR, secret detection
 with an encrypted local store, screenshots with an annotation editor, and an MCP server so AI agents can
-read the history and images. No cloud, no network, no third-party dependencies.
+read the history and images. No cloud and no network beyond opt-in update checks; Sparkle is the only third-party dependency.
 
 ## Build, test, run
 - Requires macOS 26 and Xcode 26 (Swift 6.2, strict concurrency). The Command Line Tools' `swift` is too old:
@@ -53,6 +53,9 @@ Three SwiftPM targets (`Package.swift`):
 - `Editor/`: `EditorModel` (annotations, hit testing, undo, `AnnotationRenderer`), `EditorView`.
 - `SocketServer.swift`: serves `AIService` on `~/Library/Application Support/Pasternak/pasternak.sock` (0600, same uid only).
 - `HotKey.swift`: Carbon global hotkeys.
+- `Updates.swift`: Sparkle (`SPUStandardUpdaterController`, gentle reminders for a menu-bar app). Feed and public
+  EdDSA key are in `Resources/Info.plist`; the private key is in the release machine's login Keychain (account
+  `pasternak`) and must be backed up (`generate_keys --account pasternak -x <file>`).
 
 ### Other
 - `skills/pasternak/SKILL.md`: a Claude Code skill for *using* Pasternak's MCP tools (not for developing it).
@@ -67,7 +70,8 @@ Key: Keychain generic password, service `local.pasternak.app`, account `history-
 ## Rules that must hold
 - A secret's value never reaches an AI client: MCP gets masks and a `$(pasternak get <id>)` substitution only;
   `reveal` is CLI-only and may require Touch ID. Images whose OCR found a secret are not shared either.
-- Nothing leaves the machine. Do not add network calls, analytics or cloud sync.
+- Nothing leaves the machine. The one exception is Sparkle's opt-in update check (`appcast.xml` on GitHub Pages,
+  DMGs on GitHub Releases, no system profiling). Do not add other network calls, analytics or cloud sync.
 - Agent screenshots and recordings stay opt-in (`Prefs.allowAgentScreenshots`), are always visible to the user
   (thumbnail, red outline + Stop), and never capture ignored apps.
 - Pasternak marks its own pasteboard writes (`CaptureFilter.ownMarkerType`) so they aren't stored twice.

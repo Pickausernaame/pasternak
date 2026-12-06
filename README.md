@@ -9,7 +9,7 @@ Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
 
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
-![No dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+![Dependencies](https://img.shields.io/badge/dependencies-Sparkle_only-brightgreen)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 </div>
@@ -110,7 +110,7 @@ Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
 <table>
 <tr>
 <td width="33%" valign="top"><b>Paste anywhere</b><br><sub>⌘⇧V, type, Return pastes into the app you were in. ⇧Return pastes plain text.</sub></td>
-<td width="33%" valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry, no network.</sub></td>
+<td width="33%" valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry; the network only for opt-in update checks.</sub></td>
 <td width="33%" valign="top"><b>Secrets in scripts</b><br><sub><code>$(pasternak get &lt;id&gt;)</code> puts a secret into a command without showing it, optionally after Touch ID.</sub></td>
 </tr>
 </table>
@@ -238,7 +238,10 @@ mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
 
 - Everything lives in `~/Library/Application Support/Pasternak/`, encrypted with AES-GCM.
   The key is in your login Keychain and never leaves your Mac.
-- Pasternak makes no network requests: no cloud sync, no analytics, no update checks.
+- Pasternak makes one kind of network request, and only if you allow it: once a day it checks GitHub for a new
+  version (Sparkle asks on the second launch; **Settings › General › Updates** turns it off). It downloads
+  `appcast.xml` and, when you choose to update, the signed DMG. Nothing about you or your clipboard is sent;
+  GitHub sees your IP address. No cloud sync, no analytics.
 - OCR and background removal run on device (Apple Vision).
 - Copies that password managers mark as concealed are stored as secrets, masked everywhere.
 - A secret survives one paste: after ⌘V Pasternak empties the clipboard. It stays in history, masked,

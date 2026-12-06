@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let secretGuard = SecretPasteGuard()
     private var pasteKeyMonitor: Any?
     private var stats: StatsRecorder!
+    private let updates = Updates()
     private var panel: PanelController!
     private var hotKey: HotKey?
     private var screenshotKeys: [HotKey] = []
@@ -99,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         paster.onPaste = { [weak self] item in self?.stats.pasted(source: StatsRecorder.name(of: item.source)) }
         watchPasteKey()
         settings = SettingsWindowController(
-            stats: stats,
+            stats: stats, updates: updates,
             launchAtLogin: { SMAppService.mainApp.status == .enabled },
             setLaunchAtLogin: { [weak self] on in self?.setLaunchAtLogin(on) ?? false })
         let ai = AIService(store: store, writeToPasteboard: { text in
@@ -332,6 +333,8 @@ extension AppDelegate: NSMenuDelegate {
         let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")
         login.state = launchAtLogin ? .on : .off
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(settingsClicked), keyEquivalent: ",")
+        let updateItem = NSMenuItem(title: updates.pendingVersion.map { "Update to \($0)…" } ?? "Check for Updates…",
+                                    action: #selector(updatesClicked), keyEquivalent: "")
         // Must match the global hotkeys registered above.
         let shots: [(String, String, Selector)] = [("Capture Window", "2", #selector(captureWindow)),
                                                    ("Capture Screen", "3", #selector(captureScreen)),
@@ -346,7 +349,7 @@ extension AppDelegate: NSMenuDelegate {
         }
         for item in [open, .separator()] + shotItems + [.separator(), pause,
                      NSMenuItem(title: "Clear History…", action: #selector(clearClicked), keyEquivalent: ""),
-                     login, settingsItem, .separator(),
+                     login, settingsItem, updateItem, .separator(),
                      NSMenuItem(title: "Quit Pasternak", action: #selector(quitClicked), keyEquivalent: "q")] {
             item.target = self
             menu.addItem(item)
@@ -364,4 +367,5 @@ extension AppDelegate: NSMenuDelegate {
     @objc private func loginClicked() { toggleLaunchAtLogin() }
     @objc private func quitClicked() { NSApp.terminate(nil) }
     @objc private func settingsClicked() { settings.show() }
+    @objc private func updatesClicked() { updates.checkNow() }
 }
