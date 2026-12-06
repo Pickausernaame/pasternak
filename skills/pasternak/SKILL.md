@@ -24,6 +24,11 @@ a substitution such as `$(pasternak get 1a2b3c4d)`.
 - Never echo, print, log or write the substituted value to a file, and never ask the user to paste it.
 - `pasternak get` may ask the user for Touch ID; if it exits with code 77, the user declined. Don't retry silently.
 
+## Usage statistics
+- "How much do I copy", "where do I paste most", "which apps do I move text between" → `usage_stats {days?}`
+  (default 7). It returns counts per day, top source and target apps and "from → to" pairs; never contents.
+  If it fails because statistics are off, say so; don't ask the user to turn them on unless they want to.
+
 ## Images
 - `get_image {id}` returns the picture (scaled to at most 1568 px) and its `width`/`height`. Look at it before
   describing or annotating it. Images whose text contains a secret are refused; tell the user why.

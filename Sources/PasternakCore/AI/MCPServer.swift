@@ -78,6 +78,8 @@ public final class MCPServer {
             request = .startRecording(app: (args["app"] as? String).flatMap { $0.isEmpty ? nil : $0 })
         case "stop_recording":
             request = .stopRecording
+        case "usage_stats":
+            request = .usageStats(days: (args["days"] as? Int) ?? 7)
         case "annotate_image":
             guard let id = args["id"] as? String else { return toolError("Missing 'id'") }
             guard let raw = args["marks"], JSONSerialization.isValidJSONObject(raw),
@@ -231,6 +233,13 @@ public final class MCPServer {
             "name": "stop_recording",
             "description": "Stop the recording. Returns 4 stills from it (you can't watch video), the MP4 path and a GIF made from it, ready to attach to an issue or PR. The recording is also added to the user's history.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
+        ],
+        [
+            "name": "usage_stats",
+            "description": "How much the user copies and pastes: per-day totals, the apps they copy from and paste into most, and the most common source → target app pairs. Counts only, never contents. Fails if the user turned statistics off.",
+            "inputSchema": ["type": "object", "properties": [
+                "days": ["type": "integer", "minimum": 1, "description": "How many days back, today included. Default 7."],
+            ]],
         ],
         [
             "name": "annotate_image",

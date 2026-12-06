@@ -18,6 +18,8 @@ public enum AIRequest: Codable, Equatable, Sendable {
     /// Screen recording for agents: the screen under the pointer, or an app's front window.
     case startRecording(app: String?)
     case stopRecording
+    /// Copy/paste counts for the last `days` days (no contents).
+    case usageStats(days: Int)
 }
 
 /// One mark an agent asks to draw. Coordinates: top-left origin, pixels of the returned picture.

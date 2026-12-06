@@ -42,6 +42,8 @@ public final class AIService {
     private let authorizeReveal: (ClipItem) async -> Bool
     private let iso = ISO8601DateFormatter()
     public weak var imageTools: ImageTools?
+    /// Summary for the last N days; nil while the user has statistics turned off.
+    public var usageStats: ((Int) -> UsageSummary?)?
     /// Pictures sent to agents are scaled down to this long side (what vision models use anyway).
     public nonisolated static let maxImageSide = 1568
 
@@ -101,6 +103,14 @@ public final class AIService {
             } catch {
                 return .error(String(describing: error))
             }
+        case .usageStats(let days):
+            guard let summary = usageStats?(min(max(days, 1), 3650)) else {
+                return .error("The user has turned off usage statistics in Pasternak Settings › Stats.")
+            }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            guard let data = try? encoder.encode(summary) else { return .error("No statistics") }
+            return .message(String(decoding: data, as: UTF8.self))
         case .stopRecording:
             guard let imageTools else { return .error("Recording is not available") }
             do {

@@ -45,6 +45,9 @@ public final class Paster {
     private let keys: KeystrokeSending
     /// Clears a secret from the clipboard after it has been pasted once.
     public var secretGuard: SecretPasteGuard?
+    /// An item was put back on the clipboard / pasted into the front app (usage statistics).
+    public var onWrite: ((ClipItem) -> Void)?
+    public var onPaste: ((ClipItem) -> Void)?
 
     public init(pasteboard: NSPasteboard = .general, store: HistoryStore,
                 ax: AccessibilityChecking = SystemAccessibility(), keys: KeystrokeSending = SystemKeystrokes()) {
@@ -73,6 +76,7 @@ public final class Paster {
         pasteboard.clearContents()
         pasteboard.writeObjects(items)
         if item.isSecret { secretGuard?.secretWasWritten() }
+        onWrite?(item)
     }
 
     public func paste(_ item: ClipItem, plainText: Bool) async -> PasteResult {
@@ -81,6 +85,7 @@ public final class Paster {
         store.touch(id: item.id)
         guard ax.isTrusted(prompt: false) else { return .copiedOnly }
         keys.sendCommandV()
+        onPaste?(item)
         if item.isSecret, let secretGuard { Task { await secretGuard.didPaste() } }
         return .pasted
     }

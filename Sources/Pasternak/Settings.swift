@@ -14,6 +14,8 @@ enum Prefs {
     static let allowAgentScreenshots = "allowAgentScreenshots"  // MCP take_screenshot
     static let hideAgentItems = "hideAgentItems"  // panel filter next to search
     static let secretClipboardMode = "secretClipboardMode"  // SecretClipboardMode raw value
+    static let collectStats = "collectStats"  // usage statistics
+    static let statsKeepDays = "statsKeepDays"  // 0 = forever
 
     static var maxItems: Int {
         let n = UserDefaults.standard.integer(forKey: historyMaxItems)
@@ -36,6 +38,7 @@ enum Prefs {
             historyMaxItems: 1000, historyMaxDays: 30,
             allowAgentScreenshots: false,
             secretClipboardMode: SecretClipboardMode.afterOnePaste.rawValue,
+            collectStats: true, statsKeepDays: 365,
         ])
     }
 

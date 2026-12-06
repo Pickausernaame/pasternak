@@ -4,12 +4,13 @@ import SwiftUI
 
 struct SettingsView: View {
     enum Pane: String, CaseIterable {
-        case general = "General", history = "History", secrets = "Secrets", ai = "AI"
+        case general = "General", history = "History", secrets = "Secrets", stats = "Stats", ai = "AI"
         var symbol: String {
             switch self {
             case .general: "gearshape"
             case .history: "clock.arrow.circlepath"
             case .secrets: "lock"
+            case .stats: "chart.bar"
             case .ai: "sparkles"
             }
         }
@@ -32,13 +33,15 @@ struct SettingsView: View {
     @State private var cliError: String?
 
     let setLaunchAtLogin: (Bool) -> Bool
+    let stats: StatsRecorder?
     private let defaults: UserDefaults
     private let sounds = Prefs.systemSounds
 
     /// `defaults` and `cliInstalled` are only overridden for README images (pair `defaults` with `.defaultAppStorage`).
-    init(pane: Pane, launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool,
+    init(pane: Pane, launchAtLogin: Bool, setLaunchAtLogin: @escaping (Bool) -> Bool, stats: StatsRecorder? = nil,
          defaults: UserDefaults = .standard, cliInstalled: Bool = CLIInstaller.isInstalled) {
         self.pane = pane
+        self.stats = stats
         _launchAtLogin = State(initialValue: launchAtLogin)
         self.setLaunchAtLogin = setLaunchAtLogin
         self.defaults = defaults
@@ -52,6 +55,7 @@ struct SettingsView: View {
             case .general: general
             case .history: history
             case .secrets: secrets
+            case .stats: StatsPane(recorder: stats)
             case .ai: ai
             }
         }
@@ -228,8 +232,10 @@ final class SettingsWindowController {
     private var window: NSWindow?
     private let launchAtLogin: () -> Bool
     private let setLaunchAtLogin: (Bool) -> Bool
+    private let stats: StatsRecorder
 
-    init(launchAtLogin: @escaping () -> Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
+    init(stats: StatsRecorder, launchAtLogin: @escaping () -> Bool, setLaunchAtLogin: @escaping (Bool) -> Bool) {
+        self.stats = stats
         self.launchAtLogin = launchAtLogin
         self.setLaunchAtLogin = setLaunchAtLogin
     }
@@ -240,7 +246,8 @@ final class SettingsWindowController {
             let tabs = NSTabViewController()
             tabs.tabStyle = .toolbar
             for pane in SettingsView.Pane.allCases {
-                let view = SettingsView(pane: pane, launchAtLogin: launchAtLogin(), setLaunchAtLogin: setLaunchAtLogin)
+                let view = SettingsView(pane: pane, launchAtLogin: launchAtLogin(), setLaunchAtLogin: setLaunchAtLogin,
+                                        stats: stats)
                 let host = NSHostingController(rootView: view)
                 host.sizingOptions = .preferredContentSize
                 let item = NSTabViewItem(viewController: host)

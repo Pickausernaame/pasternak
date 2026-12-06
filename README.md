@@ -185,6 +185,10 @@ In the history panel:
 After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.
 After a recording, the thumbnail plays it, copies or saves the MP4, or converts it to a GIF.
 
+**Settings › Stats** shows how much you copy and paste each day (last 30 days), the apps you copy from and paste
+into most, and the most common "from → to" pairs. Only counts are kept, never contents. You choose how long
+(30 days to forever) or turn it off.
+
 ## MCP server
 
 Install the command-line tool from **Settings › AI** (or let `scripts/bundle.sh` do it), then add the server to your client:
@@ -222,6 +226,7 @@ Settings › AI shows these commands with your real path, ready to copy.
 | `get_image` | An image item as a picture the agent can look at |
 | `annotate_image` | Draw arrows, boxes, text, numbers or pixelation; saved as a new item |
 | `take_screenshot` | Full screen or one app's window. **Off by default**: turn on in Settings › AI |
+| `usage_stats` | Copies and pastes per day, top apps and "from → to" pairs (counts only). Off when you turn statistics off |
 | `start_recording` / `stop_recording` | Record the screen or one app's window (`"app": "Safari"`) to MP4 + GIF; the agent gets 4 stills to check it. Same switch as screenshots; you see a red outline and a Stop button |
 
 **Secrets are never returned.** Agents see a mask and a `$(pasternak get <id>)` substitution they can put in a shell
@@ -249,6 +254,7 @@ mkdir -p ~/.claude/skills && cp -R skills/pasternak ~/.claude/skills/
   so you can paste it again from there. **Settings › Secrets** can instead take recognized keys and tokens
   off the clipboard the moment you copy them (paste them from Pasternak), or leave the clipboard alone.
   Add any app to **Settings › History › Ignored Apps** to never store what you copy there.
+- Usage statistics are counts per day and app, encrypted like the history; turn them off in **Settings › Stats**.
 - The MCP server talks to the app over a Unix socket that only your user can open.
 
 Found a security issue? Please use [private vulnerability reporting](../../security/advisories/new) instead of a public issue.

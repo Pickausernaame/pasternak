@@ -19,7 +19,7 @@ struct MCPServerTests {
 
         let list = try object(await server.handle(line: #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
         let tools = try #require((list["result"] as? [String: Any])?["tools"] as? [[String: Any]])
-        #expect(Set(tools.compactMap { $0["name"] as? String }) == ["list_recent", "search", "get_item", "add_text", "get_image", "take_screenshot", "annotate_image", "start_recording", "stop_recording"])
+        #expect(Set(tools.compactMap { $0["name"] as? String }) == ["list_recent", "search", "get_item", "add_text", "get_image", "take_screenshot", "annotate_image", "start_recording", "stop_recording", "usage_stats"])
     }
 
     @Test func toolsCallSearch() async throws {

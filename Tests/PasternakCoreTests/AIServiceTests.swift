@@ -33,6 +33,20 @@ struct AIServiceTests {
         #expect(shell == "$(pasternak get \(id))")
     }
 
+    @Test func usageStatsAreSharedAsJSON() async throws {
+        let ai = service()
+        var stats = UsageStats()
+        stats.recordCopy(from: "Safari")
+        ai.usageStats = { stats.summary(days: $0) }
+        guard case .message(let text) = await ai.handle(.usageStats(days: 2)) else {
+            Issue.record("expected a message")
+            return
+        }
+        let summary = try JSONDecoder().decode(UsageSummary.self, from: Data(text.utf8))
+        #expect(summary.days.count == 2)
+        #expect(summary.topSources == [.init(name: "Safari", count: 1)])
+    }
+
     @Test func addTextGoesToTopAsAI() async {
         var pasted: String?
         let ai = service(pasteboard: { pasted = $0 })

@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var paster: Paster!
     private let secretGuard = SecretPasteGuard()
     private var pasteKeyMonitor: Any?
+    private var stats: StatsRecorder!
     private var panel: PanelController!
     private var hotKey: HotKey?
     private var screenshotKeys: [HotKey] = []
@@ -60,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        stats = StatsRecorder(file: canSave ? StatsPersistence(directory: dir, keys: keys) : nil)
         store = HistoryStore(items: initial.items, secretOverrides: initial.secretOverrides, blobs: blobs,
                              maxItems: Prefs.maxItems, maxAge: Prefs.maxAge)
         store.prune()
@@ -75,6 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.onCapture = { [weak self] item in
             Prefs.playIfEnabled(toggle: Prefs.soundOnCopy, sound: Prefs.copySound)
             if item.isSecret { self?.secretCaptured(item) }
+            self?.stats.copied(item)
             self?.recognizePendingImages()
         }
         recognizePendingImages()  // images saved before OCR existed
@@ -92,8 +95,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         paster = Paster(store: store)
         secretGuard.mode = Prefs.secretMode
         paster.secretGuard = secretGuard
+        paster.onWrite = { [weak self] item in self?.stats.restored(item) }
+        paster.onPaste = { [weak self] item in self?.stats.pasted(source: StatsRecorder.name(of: item.source)) }
         watchPasteKey()
         settings = SettingsWindowController(
+            stats: stats,
             launchAtLogin: { SMAppService.mainApp.status == .enabled },
             setLaunchAtLogin: { [weak self] on in self?.setLaunchAtLogin(on) ?? false })
         let ai = AIService(store: store, writeToPasteboard: { text in
@@ -105,6 +111,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pb.writeObjects([item])
         }, authorizeReveal: { item in await Self.authorizeReveal(item) })
         ai.imageTools = screenshots
+        ai.usageStats = { [weak self] days in
+            guard let stats = self?.stats, stats.isEnabled else { return nil }
+            return stats.summary(days: days)
+        }
         socketServer = SocketServer(service: ai)
         socketServer?.start()
         panel = PanelController(store: store, paster: paster, menu: makeMenuActions())
@@ -139,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         relaunchIfQuitBySystemSettings()
         saveTask?.cancel()
         saver?.saveAndWait(historyFile)
+        stats.saveNow()
     }
 
     /// System Settings' "Quit & Reopen" (after granting a permission) only quits a menu-bar app and
@@ -212,8 +223,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pasteKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.modifierFlags.contains(.command),
                   event.keyCode == UInt16(kVK_ANSI_V) || event.charactersIgnoringModifiers?.lowercased() == "v" else { return }
+            // Pasternak's own ⌘V (pasting from the panel) is counted by `paster.onPaste`.
+            let ownEvent = event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid())
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if !ownEvent { self.stats.pasted() }
                 self.secretGuard.mode = Prefs.secretMode
                 Task { await self.secretGuard.didPaste() }
             }

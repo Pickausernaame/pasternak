@@ -35,6 +35,7 @@ Three SwiftPM targets (`Package.swift`):
 - `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility).
 - `Paste/SecretPasteGuard.swift`: clears a secret from the system clipboard after one ⌘V (history keeps it).
 - `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture).
+- `Stats/UsageStats.swift`: daily copy/paste counts per app and "from → to" flows, retention, `stats.sealed`.
 - `Recording/GIFEncoder.swift`: video → GIF (identical frames merged), stills and poster frames.
 - `AI/`: `SocketProtocol` (`AIRequest`/`AIResponse`/`ImageMark`), `AIService` (answers requests against the
   store; `ImageTools` protocol for things only the app can do), `MCPServer` (JSON-RPC, tool list), `SocketClient`.
@@ -42,7 +43,8 @@ Three SwiftPM targets (`Package.swift`):
 ### Pasternak (app)
 - `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧3 full screen / ⌥⇧4 area / ⌥⇧2 window / ⌥⇧6 scrolling screenshots, digits as in macOS, ⌥⇧5 recording), menu, socket.
 - `PanelController.swift`, `UI/RibbonView.swift`, `UI/CardView.swift`: the history panel.
-- `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer).
+- `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer), `UI/StatsPane.swift` (Settings › Stats).
+- `StatsRecorder.swift`: counts copies (capture), pastes (global ⌘V + panel paste) and saves `stats.sealed`.
 - `Screenshot/`: `ScreenshotController` (capture flows + MCP `ImageTools`), `ScreenCapturer` (ScreenCaptureKit),
   `SelectionOverlay`, `ScrollCapture`, `ScreenRecorder` (MP4 via `SCRecordingOutput` + red outline/Stop pill),
   `Thumbnails` (floating thumbnail, recording thumbnail, pinned window, save panel).
@@ -57,7 +59,7 @@ Three SwiftPM targets (`Package.swift`):
   `swift build && .build/debug/Pasternak --render-assets docs/assets` (`AssetRenderer.swift`, debug builds only).
 
 ## Data on disk
-`~/Library/Application Support/Pasternak/`: `history.sealed`, `blobs/*.sealed`, `pasternak.sock`.
+`~/Library/Application Support/Pasternak/`: `history.sealed`, `blobs/*.sealed`, `stats.sealed`, `pasternak.sock`.
 Key: Keychain generic password, service `local.pasternak.app`, account `history-key`.
 
 ## Rules that must hold
