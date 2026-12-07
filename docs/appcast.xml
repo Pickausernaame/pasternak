@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Pasternak</title>
+        <item>
+            <title>1.0.0</title>
+            <pubDate>Mon, 07 Dec 2026 23:00:54 +0200</pubDate>
+            <sparkle:version>1.0.0</sparkle:version>
+            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Pickausernaame/pasternak/releases/download/v1.0.0/Pasternak-1.0.0.dmg" length="4333903" type="application/octet-stream" sparkle:edSignature="U4DrErPL8WV6+2jDsa/US1fpAYcVF1CFE2W2u4JnYj9BHB7NVp4K1uCPN0TGujgDOzVnrwJoLczhgbTd8mRACQ=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: aDGemHrN5QoUKLxttAfbNT8lx7MDyhEIwlzAA0CydilYgiQBjZcqP32FrH0sjK8PqKRaW1vjXIiLjBSY9/xoCA==
+length: 1133
+-->
