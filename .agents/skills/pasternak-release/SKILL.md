@@ -54,6 +54,10 @@ aborts if anything looks like a credential. So commit landing changes first, the
 It refuses to run where `docs/index.html` isn't committed — that would replace the landing with an empty site.
 Release and deploy from a clean checkout that matches `origin/main` (the public branch): a site-only change
 (typo on the landing) needs a commit + `deploy-site.sh`, not a new app version.
+`www.pasternak.app` is redirected to `pasternak.app` (301) by a zone redirect rule, not by the Worker. The rule lives
+in `site/redirect-rules.json`; after changing it, apply it with
+`cf rulesets entrypoint update http_request_dynamic_redirect --zone pasternak.app --name default --rules @site/redirect-rules.json`
+(this replaces every redirect rule on the zone).
 
 ## Rules that hold here
 
