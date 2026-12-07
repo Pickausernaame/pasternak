@@ -4,7 +4,7 @@
 
 Key facts:
 
-- Download: https://github.com/Pickausernaame/pasternak/releases/latest (a DMG signed with a Developer ID and notarized by Apple). Source: https://github.com/Pickausernaame/pasternak
+- Download: https://github.com/Pickausernaame/pasternak/releases/latest/download/Pasternak.dmg (a DMG signed with a Developer ID and notarized by Apple). Source: https://github.com/Pickausernaame/pasternak
 - Clipboard history: ⌘⇧V opens the history panel over any app. Type to search, ← → to pick, Return pastes into the app you were in, ⇧Return pastes plain text, ⌘1…⌘9 paste item 1…9, ⌘P pins.
 - Search is fuzzy, over text, links, files and the words inside screenshots (on-device OCR with Apple Vision).
 - Screenshots: ⌥⇧4 area, ⌥⇧3 full screen, ⌥⇧2 window, ⌥⇧6 scrolling capture, ⌥⇧5 screen recording to MP4 (GIF in one click). An annotation editor adds arrows, boxes, text, numbered steps and pixelation.

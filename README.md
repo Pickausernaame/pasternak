@@ -4,10 +4,10 @@
 
 # Pasternak
 
-**The AI-native clipboard and screenshot tool for macOS.**<br>
-Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.
+**A clipboard built for humans. Friendly with AI agents. Made for macOS.**<br>
+History, search and screenshots, local and encrypted. Connect Claude Code, Codex or other agents over MCP and they can read what you copied — never your secrets.
 
-**[pasternak.app](https://pasternak.app)** · [Download](https://github.com/Pickausernaame/pasternak/releases/latest)
+**[pasternak.app](https://pasternak.app)** · [Download](https://github.com/Pickausernaame/pasternak/releases/latest/download/Pasternak.dmg)
 
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)

@@ -41,6 +41,10 @@ into chat or files): create the Developer ID certificate, `xcrun notarytool stor
    created before the site deploy, so the feed never points at a DMG that isn't downloadable).
 4. Commit `docs/appcast.xml` and push (ask first).
 
+Each release carries the DMG twice: `Pasternak-<version>.dmg` (the appcast points at it) and `Pasternak.dmg`,
+which the site's and README's Download buttons fetch via `releases/latest/download/Pasternak.dmg`.
+Creating a release by hand: upload both.
+
 ## Deploying the site
 
 `docs/` is the site: `index.html`, `site.css`, `img/`, `assets/` (README images), `appcast.xml`. It is served by

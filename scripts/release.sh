@@ -92,7 +92,9 @@ echo "Updated docs/appcast.xml"
 echo "Built $DMG"
 
 if $PUBLISH; then
-    gh release create "v$VERSION" "$DMG" --repo Pickausernaame/pasternak --title "Pasternak $VERSION" --generate-notes
+    # Pasternak.dmg is the same file under a fixed name, so releases/latest/download/Pasternak.dmg always works.
+    cp "$DMG" build/Pasternak.dmg
+    gh release create "v$VERSION" "$DMG" build/Pasternak.dmg --repo Pickausernaame/pasternak --title "Pasternak $VERSION" --generate-notes
     scripts/deploy-site.sh
     echo "Published v$VERSION. Commit docs/appcast.xml."
 else
