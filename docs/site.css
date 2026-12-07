@@ -386,6 +386,8 @@ pre code { background: none; padding: 0; font-size: 0.86rem; }
 .privacy > div, .faq > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
 .privacy h3, .faq h3 { font-size: 1.05rem; margin: 0 0 8px; }
 .privacy p, .faq p { margin: 0; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+.faq ul { margin: 0 0 0.6rem; padding-left: 1.1rem; color: var(--muted); font-size: 0.95rem; }
+.faq li + li { margin-top: 0.3rem; }
 
 /* Install */
 .install { text-align: center; padding-top: 0; }

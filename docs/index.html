@@ -100,18 +100,18 @@
    },
    {
     "@type": "Question",
-    "name": "Can an agent take screenshots without me knowing?",
+    "name": "What does Pasternak treat as a secret?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "No. Agent screenshots and recordings are off by default. When an agent takes a screenshot or records, you see a thumbnail, or a red outline with a Stop button, and apps on your ignored list are never captured."
+     "text": "Copies from a password manager (Passwords, Keychain Access, 1Password, Bitwarden, or any app that marks a copy as concealed). API keys and tokens recognized by their format: OpenAI, Anthropic, GitHub, GitLab, AWS, Google Cloud, Slack, Stripe, npm, Hugging Face, Telegram bots and more, using rules from the open-source gitleaks project. Private keys and JWTs. Lines like API_KEY=… or password: …, and .env files, where names stay visible and only the secret values are hidden. Long random-looking tokens without a known prefix. Screenshots and images whose recognized text contains any of these. Detection runs on your Mac. If it gets something wrong, select the item in the panel and press ⌘S to mark or unmark it."
     }
    },
    {
     "@type": "Question",
-    "name": "How do I delete everything?",
+    "name": "Can an agent take screenshots without me knowing?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Quit Pasternak, delete ~/Library/Application Support/Pasternak/ and the local.pasternak.app item in Keychain Access."
+     "text": "No. Agent screenshots and recordings are off by default. When an agent takes a screenshot or records, you see a thumbnail, or a red outline with a Stop button, and apps on your ignored list are never captured."
     }
    }
   ]
@@ -391,8 +391,8 @@
     <div><h3>Does Pasternak send my clipboard anywhere?</h3><p>No. Your history stays on your Mac, encrypted with AES-GCM, with the key in your login Keychain. The only network request is an update check once a day, and only if you allow it; nothing about you or your clipboard is sent.</p></div>
     <div><h3>How do I connect Claude Code or Codex?</h3><p>Install the command-line tool from <b>Settings › AI</b>, then run <code>claude mcp add pasternak -- ~/.local/bin/pasternak mcp</code> or <code>codex mcp add pasternak -- ~/.local/bin/pasternak mcp</code>. Any MCP client that takes an <code>mcpServers</code> JSON works too.</p></div>
     <div><h3>Can AI agents see my passwords and API keys?</h3><p>No. Agents get a mask and a <code>$(pasternak get &lt;id&gt;)</code> substitution they can put in a shell command, so the value goes straight from Pasternak to the command, optionally after Touch ID. Images whose text contains a secret are not shared.</p></div>
+    <div><h3>What does Pasternak treat as a secret?</h3><ul><li>Copies from a password manager: Passwords, Keychain Access, 1Password, Bitwarden, or any app that marks a copy as concealed.</li><li>API keys and tokens recognized by their format: OpenAI, Anthropic, GitHub, GitLab, AWS, Google Cloud, Slack, Stripe, npm, Hugging Face, Telegram bots and more (rules from <a href="https://github.com/gitleaks/gitleaks">gitleaks</a>).</li><li>Private keys and JWTs.</li><li>Lines like <code>API_KEY=…</code> or <code>password: …</code>, and <code>.env</code> files: names stay visible, secret values are hidden.</li><li>Long random-looking tokens without a known prefix.</li><li>Screenshots and images whose text contains any of these.</li></ul><p>Detection runs on your Mac. If it gets something wrong, select the item in the panel and press <kbd>⌘S</kbd> to mark or unmark it.</p></div>
     <div><h3>Can an agent take screenshots without me knowing?</h3><p>No. Agent screenshots and recordings are off by default. When an agent takes a screenshot or records, you see a thumbnail, or a red outline with a Stop button, and apps on your ignored list are never captured.</p></div>
-    <div><h3>How do I delete everything?</h3><p>Quit Pasternak, delete <code>~/Library/Application Support/Pasternak/</code> and the <code>local.pasternak.app</code> item in Keychain Access.</p></div>
   </div>
 </section>
 
