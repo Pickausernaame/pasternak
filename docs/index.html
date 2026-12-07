@@ -3,14 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pasternak — the AI-native clipboard for macOS</title>
-<meta name="description" content="Clipboard history, screenshots and screen recording in one native macOS menu-bar app. Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.">
+<title>Pasternak — AI-native clipboard manager and screenshot tool for Mac</title>
+<meta name="description" content="Pasternak is a free, open-source clipboard manager and screenshot tool for macOS. Clipboard history, screenshots and screen recording in one menu-bar app: local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.">
+<link rel="canonical" href="https://pasternak.app/">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="Pasternak">
-<meta property="og:description" content="The AI-native clipboard and screenshot tool for macOS. Local, encrypted, and ready for AI agents over MCP.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Pasternak">
+<meta property="og:url" content="https://pasternak.app/">
+<meta property="og:title" content="Pasternak — AI-native clipboard manager and screenshot tool for Mac">
+<meta property="og:description" content="Clipboard history, screenshots and screen recording in one macOS menu-bar app. Local, encrypted, and ready for AI agents over MCP. Free and open source.">
+<meta property="og:image" content="https://pasternak.app/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pasternak's clipboard history panel on a Mac">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="Pasternak for LLMs">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Pasternak",
+  "url": "https://pasternak.app/",
+  "description": "Pasternak is a free, open-source clipboard manager and screenshot tool for macOS. Clipboard history, screenshots and screen recording in one menu-bar app: local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 26 or later",
+  "softwareRequirements": "macOS 26 or later on Apple silicon",
+  "isAccessibleForFree": true,
+  "license": "https://opensource.org/license/mit",
+  "downloadUrl": "https://github.com/Pickausernaame/pasternak/releases/latest",
+  "image": "https://pasternak.app/img/og.png",
+  "screenshot": "https://pasternak.app/img/og.png",
+  "sameAs": [
+   "https://github.com/Pickausernaame/pasternak"
+  ],
+  "offers": {
+   "@type": "Offer",
+   "price": "0",
+   "priceCurrency": "USD"
+  },
+  "featureList": [
+   "Clipboard history with fuzzy search, pins and OCR",
+   "Area, window, full-screen and scrolling screenshots",
+   "Annotation editor",
+   "Screen recording to MP4 and GIF",
+   "Secret detection and masking",
+   "Encrypted local storage, no cloud, no telemetry",
+   "MCP server for Claude Code, Codex and other AI agents"
+  ]
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+   {
+    "@type": "Question",
+    "name": "Is Pasternak free?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Yes. Pasternak is free and open source under the MIT license."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Which Macs does it run on?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "macOS 26 or later on Apple silicon. Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Does Pasternak send my clipboard anywhere?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "No. Your history stays on your Mac, encrypted with AES-GCM, with the key in your login Keychain. The only network request is an update check once a day, and only if you allow it; nothing about you or your clipboard is sent."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "How do I connect Claude Code or Codex?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Install the command-line tool from Settings › AI, then run claude mcp add pasternak -- ~/.local/bin/pasternak mcp or codex mcp add pasternak -- ~/.local/bin/pasternak mcp. Any MCP client that takes an mcpServers JSON works too."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Can AI agents see my passwords and API keys?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "No. Agents get a mask and a $(pasternak get <id>) substitution they can put in a shell command, so the value goes straight from Pasternak to the command, optionally after Touch ID. Images whose text contains a secret are not shared."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "Can an agent take screenshots without me knowing?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "No. Agent screenshots and recordings are off by default. When an agent takes a screenshot or records, you see a thumbnail, or a red outline with a Stop button, and apps on your ignored list are never captured."
+    }
+   },
+   {
+    "@type": "Question",
+    "name": "How do I delete everything?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Quit Pasternak, delete ~/Library/Application Support/Pasternak/ and the local.pasternak.app item in Keychain Access."
+    }
+   }
+  ]
+ }
+]
+</script>
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/icon-256.png">
 <link rel="stylesheet" href="site.css">
@@ -24,6 +131,7 @@
       <a href="#features">Features</a>
       <a href="#agents">Agents</a>
       <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
       <a href="https://github.com/Pickausernaame/pasternak">GitHub</a>
     </nav>
   </div>
@@ -34,7 +142,7 @@
 <section class="hero wrap">
   <img class="hero-icon" src="img/icon-256.png" alt="Pasternak icon" width="96" height="96">
   <h1>The AI-native clipboard and screenshot tool for&nbsp;macOS.</h1>
-  <p class="lede">Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.</p>
+  <p class="lede">A clipboard manager with screenshots and screen recording. Local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.</p>
   <div class="cta">
     <a class="button" href="https://github.com/Pickausernaame/pasternak/releases/latest">
       <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2 12.5V14h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -274,6 +382,19 @@
   </div>
 </section>
 
+<section id="faq" class="wrap">
+  <h2 class="section-title">Questions</h2>
+  <div class="faq">
+    <div><h3>Is Pasternak free?</h3><p>Yes. Pasternak is free and open source under the MIT license.</p></div>
+    <div><h3>Which Macs does it run on?</h3><p>macOS 26 or later on Apple silicon. Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs.</p></div>
+    <div><h3>Does Pasternak send my clipboard anywhere?</h3><p>No. Your history stays on your Mac, encrypted with AES-GCM, with the key in your login Keychain. The only network request is an update check once a day, and only if you allow it; nothing about you or your clipboard is sent.</p></div>
+    <div><h3>How do I connect Claude Code or Codex?</h3><p>Install the command-line tool from <b>Settings › AI</b>, then run <code>claude mcp add pasternak -- ~/.local/bin/pasternak mcp</code> or <code>codex mcp add pasternak -- ~/.local/bin/pasternak mcp</code>. Any MCP client that takes an <code>mcpServers</code> JSON works too.</p></div>
+    <div><h3>Can AI agents see my passwords and API keys?</h3><p>No. Agents get a mask and a <code>$(pasternak get &lt;id&gt;)</code> substitution they can put in a shell command, so the value goes straight from Pasternak to the command, optionally after Touch ID. Images whose text contains a secret are not shared.</p></div>
+    <div><h3>Can an agent take screenshots without me knowing?</h3><p>No. Agent screenshots and recordings are off by default. When an agent takes a screenshot or records, you see a thumbnail, or a red outline with a Stop button, and apps on your ignored list are never captured.</p></div>
+    <div><h3>How do I delete everything?</h3><p>Quit Pasternak, delete <code>~/Library/Application Support/Pasternak/</code> and the <code>local.pasternak.app</code> item in Keychain Access.</p></div>
+  </div>
+</section>
+
 <section id="download" class="band">
   <div class="wrap install">
     <img src="img/icon-256.png" alt="" width="72" height="72">
@@ -299,6 +420,7 @@
     <a href="https://github.com/Pickausernaame/pasternak/releases">Releases</a>
     <a href="https://github.com/Pickausernaame/pasternak/security/advisories/new">Report a security issue</a>
     <a href="https://github.com/Pickausernaame/pasternak/blob/main/LICENSE">MIT License</a>
+    <a href="llms.txt">llms.txt</a>
   </nav>
   <p class="credit">The demo shows a screenshot of the Wikipedia article <a href="https://en.wikipedia.org/wiki/Parsnip">“Parsnip”</a> (text <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; photo by Goldlocki, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).</p>
 </footer>

@@ -1,0 +1,36 @@
+# Pasternak
+
+> Pasternak is a free, open-source (MIT) clipboard manager and screenshot tool for macOS, with an MCP server so AI agents such as Claude Code and Codex can read your clipboard history and screenshots. It is a native menu-bar app for macOS 26 or later on Apple silicon. History is stored locally, encrypted with AES-GCM; there is no cloud sync and no telemetry.
+
+Key facts:
+
+- Download: https://github.com/Pickausernaame/pasternak/releases/latest (a DMG signed with a Developer ID and notarized by Apple). Source: https://github.com/Pickausernaame/pasternak
+- Clipboard history: ⌘⇧V opens the history panel over any app. Type to search, ← → to pick, Return pastes into the app you were in, ⇧Return pastes plain text, ⌘1…⌘9 paste item 1…9, ⌘P pins.
+- Search is fuzzy, over text, links, files and the words inside screenshots (on-device OCR with Apple Vision).
+- Screenshots: ⌥⇧4 area, ⌥⇧3 full screen, ⌥⇧2 window, ⌥⇧6 scrolling capture, ⌥⇧5 screen recording to MP4 (GIF in one click). An annotation editor adds arrows, boxes, text, numbered steps and pixelation.
+- Secrets: API keys, tokens and passwords are detected and masked. After one paste the clipboard is emptied; the secret stays in history, masked. Apps on the ignored list are never stored or captured.
+- Items an AI agent added show the agent and session (for example "Codex #1a2b"); the "Hide AI slop" button hides them.
+
+## Connect an AI agent (MCP)
+
+Install the command-line tool from Settings › AI in the app, then:
+
+- Claude Code: `claude mcp add pasternak -- ~/.local/bin/pasternak mcp`
+- Codex: `codex mcp add pasternak -- ~/.local/bin/pasternak mcp`
+- Any client that takes an `mcpServers` JSON: `{"mcpServers": {"pasternak": {"command": "/Users/you/.local/bin/pasternak", "args": ["mcp"]}}}`
+
+MCP tools: `list_recent` (latest items), `search` (by text, link, file name or source app), `get_item`, `add_text` (put text on the clipboard, labelled with the agent and session), `get_image`, `annotate_image` (arrows, boxes, text, numbers, pixelation; saved as a new item), `take_screenshot` (full screen or one app's window; off by default), `start_recording` / `stop_recording` (MP4 + GIF; off by default), `usage_stats` (copy and paste counts only).
+
+Secrets are never returned to agents: they get a mask and a `$(pasternak get <id>)` substitution to use in a shell command, which can require Touch ID. Images whose text contains a secret are not shared. When an agent takes a screenshot or records, the user always sees it.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/Pickausernaame/pasternak/main/README.md): features, install, permissions, shortcuts, MCP server, privacy and security, FAQ
+- [Agent skill](https://raw.githubusercontent.com/Pickausernaame/pasternak/main/skills/pasternak/SKILL.md): a Claude Code skill that teaches agents when and how to use Pasternak's MCP tools
+- [AGENTS.md](https://raw.githubusercontent.com/Pickausernaame/pasternak/main/AGENTS.md): guide for coding agents working on Pasternak's source code (Swift 6.2, SwiftPM)
+
+## Optional
+
+- [Releases](https://github.com/Pickausernaame/pasternak/releases): versions and DMG downloads
+- [License](https://raw.githubusercontent.com/Pickausernaame/pasternak/main/LICENSE): MIT
+- [Report a security issue](https://github.com/Pickausernaame/pasternak/security/advisories/new): private vulnerability reporting

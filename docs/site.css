@@ -382,9 +382,10 @@ pre code { background: none; padding: 0; font-size: 0.86rem; }
 
 /* Privacy */
 .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.privacy > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
-.privacy h3 { font-size: 1.05rem; margin: 0 0 8px; }
-.privacy p { margin: 0; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.privacy > div, .faq > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+.privacy h3, .faq h3 { font-size: 1.05rem; margin: 0 0 8px; }
+.privacy p, .faq p { margin: 0; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
 
 /* Install */
 .install { text-align: center; padding-top: 0; }
@@ -429,7 +430,7 @@ pre code { background: none; padding: 0; font-size: 0.86rem; }
   .cta .button { width: 100%; justify-content: center; }
   .hero-shot { padding: 0 12px; margin-top: 40px; }
   .mac-lid { width: 92%; }
-  .why, .minis, .privacy, .grid { grid-template-columns: 1fr; }
+  .why, .minis, .privacy, .faq, .grid { grid-template-columns: 1fr; }
   .why { gap: 28px; padding-top: 56px; }
   section[id] { padding-top: 64px; }
   .band { margin-top: 64px; padding-bottom: 64px !important; }
@@ -437,3 +438,5 @@ pre code { background: none; padding: 0; font-size: 0.86rem; }
   .install ol { flex-direction: column; gap: 10px; align-items: center; }
   .footer { flex-direction: column; align-items: flex-start; }
 }
+
+.notfound { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
