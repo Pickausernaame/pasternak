@@ -138,7 +138,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         log.notice("Launch: hotkey done, status item next")
         setUpStatusItem()
+        welcomeOnce()
         promptForAccessibilityOnce()
+    }
+
+    /// Opening Pasternak again (Finder, Spotlight, Launchpad) while it runs shows the panel:
+    /// a menu-bar app has no window, so otherwise nothing visible would happen.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        panel.show()
+        return false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -306,6 +314,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: Permissions
+
+    /// First launch: a menu-bar app has no window or Dock icon, so say where it is and how to open it.
+    private func welcomeOnce() {
+        let key = "didShowWelcome"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let a = NSAlert()
+        a.messageText = "Pasternak is running"
+        a.informativeText = """
+            Press ⌘⇧V anywhere to open your clipboard history. It fills up as you copy.
+
+            Pasternak has no window or Dock icon: it lives in the menu bar, where you'll find Settings and Quit. \
+            Opening Pasternak again from Applications also shows your history.
+            """
+        a.addButton(withTitle: "Got It")
+        NSApp.activate()
+        a.runModal()
+    }
 
     private func promptForAccessibilityOnce() {
         let key = "didPromptAccessibility"
