@@ -34,7 +34,10 @@ into chat or files): create the Developer ID certificate, `xcrun notarytool stor
 
 ## Releasing a version
 
-1. Bump `CFBundleShortVersionString` in `Resources/Info.plist` (`bundle.sh` copies it to `CFBundleVersion`).
+1. Bump `CFBundleShortVersionString` in `Resources/Info.plist` (`bundle.sh` copies it to `CFBundleVersion`), and add
+   a `## <version> — <date>` section to `CHANGELOG.md` for users (what changed for them, not commit subjects).
+   `release.sh --publish` uses it as the GitHub release notes (`scripts/changelog-notes.sh <version>`) and refuses
+   to publish without it. For a release created by hand: `gh release create … --notes "$(scripts/changelog-notes.sh <version>)"`.
 2. `swift test`, then `scripts/release.sh` (background). Read the end of its log: `spctl … accepted`,
    `Updated docs/appcast.xml`.
 3. Ask the user before publishing. Then `scripts/release.sh --publish` (it rebuilds; the GitHub release is

@@ -15,6 +15,12 @@ PUBLISH=false
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$(dirname "$0")/.."
 
+# Fail before the long build and notarization if the release would have no notes.
+if $PUBLISH && [ -z "$(scripts/changelog-notes.sh "$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)")" ]; then
+    echo "error: add a section for this version to CHANGELOG.md before publishing." >&2
+    exit 1
+fi
+
 scripts/bundle.sh --no-install
 APP=build/Pasternak.app
 VERSION=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")
@@ -94,7 +100,9 @@ echo "Built $DMG"
 if $PUBLISH; then
     # Pasternak.dmg is the same file under a fixed name, so releases/latest/download/Pasternak.dmg always works.
     cp "$DMG" build/Pasternak.dmg
-    gh release create "v$VERSION" "$DMG" build/Pasternak.dmg --repo Pickausernaame/pasternak --title "Pasternak $VERSION" --generate-notes
+    NOTES=$(scripts/changelog-notes.sh "$VERSION")
+    gh release create "v$VERSION" "$DMG" build/Pasternak.dmg --repo Pickausernaame/pasternak --title "Pasternak $VERSION" \
+        --notes "$NOTES" --generate-notes
     scripts/deploy-site.sh
     echo "Published v$VERSION. Commit docs/appcast.xml."
 else
