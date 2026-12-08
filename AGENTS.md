@@ -38,6 +38,7 @@ Three SwiftPM targets (`Package.swift`):
 - `Storage/`: `HistoryStore` (in-memory list, limits, pins, search), `EncryptedPersistence` (AES-GCM
   `history.sealed` + `blobs/`), `KeyProvider` (256-bit key in the login Keychain), `BlobStore`, `FuzzyMatch`.
 - `Panel/`: `PanelViewModel`, `PanelCommand` — keyboard-driven ribbon logic, decoupled from NSEvent.
+- `Settings/Shortcuts.swift`: `Shortcut`, `ShortcutAction` (defaults), `ShortcutStore` (UserDefaults, validation, conflicts).
 - `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility).
 - `Paste/SecretPasteGuard.swift`: clears a secret from the system clipboard after one ⌘V (history keeps it).
 - `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture).
@@ -47,9 +48,10 @@ Three SwiftPM targets (`Package.swift`):
   store; `ImageTools` protocol for things only the app can do), `MCPServer` (JSON-RPC, tool list), `SocketClient`.
 
 ### Pasternak (app)
-- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (⌘⇧V panel, ⌥⇧3 full screen / ⌥⇧4 area / ⌥⇧2 window / ⌥⇧6 scrolling screenshots, digits as in macOS, ⌥⇧5 recording), menu, socket.
+- `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (defaults ⌘⇧V panel, ⌥⇧3 full screen / ⌥⇧4 area / ⌥⇧2 window / ⌥⇧6 scrolling screenshots, digits as in macOS, ⌥⇧5 recording; user-editable via `ShortcutStore`), menu, socket.
 - `PanelController.swift`, `UI/RibbonView.swift`, `UI/CardView.swift`: the history panel.
-- `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer), `UI/StatsPane.swift` (Settings › Stats).
+- `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer), `UI/StatsPane.swift` (Settings › Stats),
+  `UI/ShortcutRecorder.swift` (Settings › Shortcuts).
 - `StatsRecorder.swift`: counts copies (capture), pastes (global ⌘V + panel paste) and saves `stats.sealed`.
 - `Screenshot/`: `ScreenshotController` (capture flows + MCP `ImageTools`), `ScreenCapturer` (ScreenCaptureKit),
   `SelectionOverlay`, `ScrollCapture`, `ScreenRecorder` (MP4 via `SCRecordingOutput` + red outline/Stop pill),

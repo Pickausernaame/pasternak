@@ -20,6 +20,13 @@ final class HotKey {
         log.notice("Hotkey register status \(status, privacy: .public)")
     }
 
+    /// Releases the key combination, e.g. before registering the user's new shortcuts.
+    func unregister() {
+        if let ref { UnregisterEventHotKey(ref) }
+        ref = nil
+        Self.handlers[id] = nil
+    }
+
     private static func installHandlerIfNeeded() {
         guard !handlerInstalled else { return }
         handlerInstalled = true

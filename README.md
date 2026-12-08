@@ -160,6 +160,8 @@ Unsigned builds are a new app to macOS every time they change, so after an updat
 | ⌥⇧6 | Scrolling screenshot of a window |
 | ⌥⇧5 | Record an area or a window to MP4; press again or click Stop to finish |
 
+These are the defaults; change or turn off any of them in **Settings › Shortcuts**.
+
 In the history panel:
 
 | Key | Action |
@@ -173,6 +175,8 @@ In the history panel:
 | ⌘S | Mark or unmark as secret |
 | ⌘E | Edit an image |
 | ⌘⌫ | Delete |
+| Click / double-click an item | Select / paste |
+| Drag an item up | Move it to the front |
 | Right-click an item | Pin or Unpin; for images also Edit, Save…, Open in Window |
 
 After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.

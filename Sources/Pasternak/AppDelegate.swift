@@ -18,8 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var stats: StatsRecorder!
     private let updates = Updates()
     private var panel: PanelController!
-    private var hotKey: HotKey?
-    private var screenshotKeys: [HotKey] = []
+    private var hotKeys: [HotKey] = []
     private var screenshots: ScreenshotController!
     private var statusItem: NSStatusItem!
     private var saveTask: Task<Void, Never>?
@@ -126,20 +125,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .pinToScreen: self?.screenshots?.pin(png: png)
             }
         }
-        hotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey) { [weak self] in self?.panel.toggle() }
-        screenshotKeys = [
-            // The digits follow macOS (⌘⇧3 full screen, ⌘⇧4 area, ⌘⇧5 recording); 2 and 6 are Pasternak's own.
-            HotKey(keyCode: kVK_ANSI_2, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.window) },
-            HotKey(keyCode: kVK_ANSI_3, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.fullScreen) },
-            HotKey(keyCode: kVK_ANSI_4, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.area) },
-            HotKey(keyCode: kVK_ANSI_6, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.scrolling) },
-            HotKey(keyCode: kVK_ANSI_5, modifiers: optionKey | shiftKey) { [weak self] in self?.screenshots?.start(.recording) },
-        ]
+        registerHotKeys()
+        NotificationCenter.default.addObserver(forName: .shortcutsChanged, object: nil, queue: .main) { [weak self] note in
+            // Settings suspends the shortcuts while it records a new one, so the old one can be typed too.
+            let suspend = note.userInfo?["suspend"] as? Bool == true
+            MainActor.assumeIsolated {
+                if suspend { self?.unregisterHotKeys() } else { self?.registerHotKeys() }
+            }
+        }
 
         log.notice("Launch: hotkey done, status item next")
         setUpStatusItem()
         welcomeOnce()
         promptForAccessibilityOnce()
+    }
+
+    // MARK: Shortcuts
+
+    private func registerHotKeys() {
+        unregisterHotKeys()
+        let store = ShortcutStore()
+        hotKeys = ShortcutAction.allCases.compactMap { action in
+            store.shortcut(for: action).map { s in
+                HotKey(keyCode: Int(s.keyCode), modifiers: Self.carbonModifiers(s.modifiers)) { [weak self] in
+                    self?.perform(action)
+                }
+            }
+        }
+    }
+
+    private func unregisterHotKeys() {
+        hotKeys.forEach { $0.unregister() }
+        hotKeys = []
+    }
+
+    private func perform(_ action: ShortcutAction) {
+        switch action {
+        case .openPanel: panel.toggle()
+        case .captureWindow: screenshots?.start(.window)
+        case .captureScreen: screenshots?.start(.fullScreen)
+        case .captureArea: screenshots?.start(.area)
+        case .recordScreen: screenshots?.start(.recording)
+        case .captureScrolling: screenshots?.start(.scrolling)
+        }
+    }
+
+    private static func carbonModifiers(_ m: Shortcut.Modifiers) -> Int {
+        (m.contains(.command) ? cmdKey : 0) | (m.contains(.shift) ? shiftKey : 0)
+            | (m.contains(.option) ? optionKey : 0) | (m.contains(.control) ? controlKey : 0)
+    }
+
+    /// A menu item that shows the action's current shortcut (none if the user turned it off).
+    private func menuItem(_ title: String, _ action: ShortcutAction, _ selector: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
+        if let s = ShortcutStore().shortcut(for: action) {
+            item.keyEquivalent = s.key.lowercased()
+            var mask: NSEvent.ModifierFlags = []
+            if s.modifiers.contains(.command) { mask.insert(.command) }
+            if s.modifiers.contains(.shift) { mask.insert(.shift) }
+            if s.modifiers.contains(.option) { mask.insert(.option) }
+            if s.modifiers.contains(.control) { mask.insert(.control) }
+            item.keyEquivalentModifierMask = mask
+        }
+        return item
     }
 
     /// Opening Pasternak again (Finder, Spotlight, Launchpad) while it runs shows the panel:
@@ -320,10 +368,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let key = "didShowWelcome"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
+        let open = ShortcutStore().shortcut(for: .openPanel).map { "Press \($0.display) anywhere to open" } ?? "Open"
         let a = NSAlert()
         a.messageText = "Pasternak is running"
         a.informativeText = """
-            Press ⌘⇧V anywhere to open your clipboard history. It fills up as you copy.
+            \(open) your clipboard history. It fills up as you copy.
 
             Pasternak has no window or Dock icon: it lives in the menu bar, where you'll find Settings and Quit. \
             Opening Pasternak again from Applications also shows your history.
@@ -352,8 +401,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let open = NSMenuItem(title: "Open Pasternak", action: #selector(openPanel), keyEquivalent: "v")
-        open.keyEquivalentModifierMask = [.command, .shift]
+        let open = menuItem("Open Pasternak", .openPanel, #selector(openPanel))
         let pause = NSMenuItem(title: "Pause Capturing", action: #selector(pauseClicked), keyEquivalent: "")
         pause.state = monitor.isPaused ? .on : .off
         let login = NSMenuItem(title: "Launch at Login", action: #selector(loginClicked), keyEquivalent: "")
@@ -361,18 +409,12 @@ extension AppDelegate: NSMenuDelegate {
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(settingsClicked), keyEquivalent: ",")
         let updateItem = NSMenuItem(title: updates.pendingVersion.map { "Update to \($0)…" } ?? "Check for Updates…",
                                     action: #selector(updatesClicked), keyEquivalent: "")
-        // Must match the global hotkeys registered above.
-        let shots: [(String, String, Selector)] = [("Capture Window", "2", #selector(captureWindow)),
-                                                   ("Capture Screen", "3", #selector(captureScreen)),
-                                                   ("Capture Area", "4", #selector(captureArea)),
-                                                   (screenshots?.isRecording == true ? "Stop Recording" : "Record Screen", "5",
-                                                    #selector(recordScreen)),
-                                                   ("Capture Scrolling Window", "6", #selector(captureScrolling))]
-        let shotItems = shots.map { title, key, action in
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
-            item.keyEquivalentModifierMask = [.option, .shift]
-            return item
-        }
+        let shotItems = [menuItem("Capture Window", .captureWindow, #selector(captureWindow)),
+                         menuItem("Capture Screen", .captureScreen, #selector(captureScreen)),
+                         menuItem("Capture Area", .captureArea, #selector(captureArea)),
+                         menuItem(screenshots?.isRecording == true ? "Stop Recording" : "Record Screen", .recordScreen,
+                                  #selector(recordScreen)),
+                         menuItem("Capture Scrolling Window", .captureScrolling, #selector(captureScrolling))]
         for item in [open, .separator()] + shotItems + [.separator(), pause,
                      NSMenuItem(title: "Clear History…", action: #selector(clearClicked), keyEquivalent: ""),
                      login, settingsItem, updateItem, .separator(),

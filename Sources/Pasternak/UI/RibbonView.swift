@@ -14,7 +14,11 @@ struct RibbonView: View {
     let onPaste: (ClipItem, Bool) -> Void
     let onImage: (ClipItem, ImageAction) -> Void
     var onTogglePin: (ClipItem) -> Void = { _ in }
+    var onMoveToTop: (ClipItem) -> Void = { _ in }
     @State private var hoveringHideAI = false
+    /// The card being dragged upward and how far; released past `liftThreshold`, it moves to the front.
+    @State private var lift: (id: UUID, dy: CGFloat)?
+    private let liftThreshold: CGFloat = 40
 
     var body: some View {
         let items = model.visibleItems
@@ -107,6 +111,28 @@ struct RibbonView: View {
         }
     }
 
+    /// Drag a card up to put it first. Horizontal drags are left to the scroll view.
+    private func liftGesture(_ item: ClipItem, index: Int) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { v in
+                guard v.translation.height < 0, abs(v.translation.height) > abs(v.translation.width) else {
+                    if lift?.id == item.id { lift = nil }
+                    return
+                }
+                lift = (item.id, max(v.translation.height, -80))
+            }
+            .onEnded { v in
+                let moved = lift?.id == item.id && v.translation.height < -liftThreshold
+                withAnimation(.snappy(duration: 0.2)) {
+                    lift = nil
+                    if moved, index > 0 {
+                        onMoveToTop(item)
+                        model.select(0)
+                    }
+                }
+            }
+    }
+
     private func ribbon(_ items: [ClipItem]) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -115,8 +141,13 @@ struct RibbonView: View {
                         CardView(item: item, index: index, isSelected: index == model.selectedIndex,
                                  reveal: index == model.selectedIndex && model.isRevealing)
                             .id(item.id)
+                            // Select on the first click right away; a plain second `.onTapGesture` would wait
+                            // out the double-click interval before selecting.
                             .onTapGesture(count: 2) { onPaste(item, false) }
-                            .onTapGesture { model.select(index) }
+                            .simultaneousGesture(TapGesture().onEnded { model.select(index) })
+                            .offset(y: lift?.id == item.id ? lift!.dy : 0)
+                            .opacity(lift?.id == item.id && lift!.dy < -liftThreshold ? 0.6 : 1)
+                            .simultaneousGesture(liftGesture(item, index: index))
                             .contextMenu {
                                 Button(item.isPinned ? "Unpin" : "Pin",
                                        systemImage: item.isPinned ? "pin.slash" : "pin") { onTogglePin(item) }

@@ -4,10 +4,11 @@ import SwiftUI
 
 struct SettingsView: View {
     enum Pane: String, CaseIterable {
-        case general = "General", history = "History", secrets = "Secrets", stats = "Stats", ai = "AI"
+        case general = "General", shortcuts = "Shortcuts", history = "History", secrets = "Secrets", stats = "Stats", ai = "AI"
         var symbol: String {
             switch self {
             case .general: "gearshape"
+            case .shortcuts: "keyboard"
             case .history: "clock.arrow.circlepath"
             case .secrets: "lock"
             case .stats: "chart.bar"
@@ -57,6 +58,7 @@ struct SettingsView: View {
         Form {
             switch pane {
             case .general: general
+            case .shortcuts: ShortcutsSection()
             case .history: history
             case .secrets: secrets
             case .stats: StatsPane(recorder: stats)
@@ -64,8 +66,10 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        // Short panes fit their content; long ones (Stats) stop at 600 pt and scroll instead of
+        // growing past the screen. The flexible frame clamps the Form's ideal height.
         .frame(width: 500)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxHeight: 600)
     }
 
     @ViewBuilder private var general: some View {
@@ -182,7 +186,7 @@ struct SettingsView: View {
         case .afterOnePaste:
             "After ⌘V the clipboard is emptied. The secret stays in history, masked, so you can paste it again from there. Pasting from the Edit menu isn't detected."
         case .removeRightAway:
-            "Tokens and keys Pasternak recognizes are taken off the clipboard as soon as you copy them; paste them from Pasternak (⌘⇧V), after which they last one paste. Passwords copied from a password manager are left to it."
+            "Tokens and keys Pasternak recognizes are taken off the clipboard as soon as you copy them; paste them from Pasternak, after which they last one paste. Passwords copied from a password manager are left to it."
         }
     }
 

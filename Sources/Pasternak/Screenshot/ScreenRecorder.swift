@@ -167,7 +167,7 @@ struct RecordingPill: View {
             }
             Button("Stop", action: stop)
                 .buttonStyle(HoverButtonStyle())
-                .help("Stop recording (⌥⇧5)")
+                .help(ShortcutStore().shortcut(for: .recordScreen).map { "Stop recording (\($0.display))" } ?? "Stop recording")
         }
         .font(.system(size: 13, weight: .medium))
         .padding(.horizontal, 12)
