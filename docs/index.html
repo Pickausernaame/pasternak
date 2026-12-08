@@ -29,8 +29,8 @@
   "url": "https://pasternak.app/",
   "description": "Pasternak is a free, open-source clipboard manager and screenshot tool for macOS. Clipboard history, screenshots and screen recording in one menu-bar app: local, encrypted, and ready for Claude Code, Codex and other AI agents over MCP.",
   "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "macOS 26 or later",
-  "softwareRequirements": "macOS 26 or later on Apple silicon",
+  "operatingSystem": "macOS 15 or later",
+  "softwareRequirements": "macOS 15 or later on Apple silicon",
   "isAccessibleForFree": true,
   "license": "https://opensource.org/license/mit",
   "downloadUrl": "https://github.com/Pickausernaame/pasternak/releases/latest/download/Pasternak.dmg",
@@ -71,7 +71,7 @@
     "name": "Which Macs does it run on?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "macOS 26 or later on Apple silicon. Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs."
+     "text": "macOS 15 Sequoia or later on Apple silicon. On macOS 26 the panel uses Liquid Glass."
     }
    },
    {
@@ -154,7 +154,7 @@
       Star on GitHub
     </a>
   </div>
-  <p class="fine"><a class="oss" href="https://github.com/Pickausernaame/pasternak">Free and open source (MIT)</a> · macOS 26 or later on Apple silicon</p>
+  <p class="fine"><a class="oss" href="https://github.com/Pickausernaame/pasternak">Free and open source (MIT)</a> · macOS 15 or later on Apple silicon</p>
 </section>
 
 <figure class="hero-shot">
@@ -387,7 +387,7 @@
   <h2 class="section-title">Questions</h2>
   <div class="faq">
     <div><h3>Is Pasternak free?</h3><p>Yes. Pasternak is free and open source under the MIT license.</p></div>
-    <div><h3>Which Macs does it run on?</h3><p>macOS 26 or later on Apple silicon. Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs.</p></div>
+    <div><h3>Which Macs does it run on?</h3><p>macOS 15 Sequoia or later on Apple silicon. On macOS 26 the panel uses Liquid Glass.</p></div>
     <div><h3>Does Pasternak send my clipboard anywhere?</h3><p>No. Your history stays on your Mac, encrypted with AES-GCM, with the key in your login Keychain. The only network request is an update check once a day, and only if you allow it; nothing about you or your clipboard is sent.</p></div>
     <div><h3>How do I connect Claude Code or Codex?</h3><p>Install the command-line tool from <b>Settings › AI</b>, then run <code>claude mcp add pasternak -- ~/.local/bin/pasternak mcp</code> or <code>codex mcp add pasternak -- ~/.local/bin/pasternak mcp</code>. Any MCP client that takes an <code>mcpServers</code> JSON works too.</p></div>
     <div><h3>Can AI agents see my passwords and API keys?</h3><p>No. Agents get a mask and a <code>$(pasternak get &lt;id&gt;)</code> substitution they can put in a shell command, so the value goes straight from Pasternak to the command, optionally after Touch ID. Images whose text contains a secret are not shared.</p></div>
@@ -406,7 +406,7 @@
       <li>Press <kbd>⌘⇧V</kbd>.</li>
     </ol>
     <a class="button" href="https://github.com/Pickausernaame/pasternak/releases/latest/download/Pasternak.dmg">Download for macOS</a>
-    <p class="fine">Requires macOS 26 or later on Apple silicon. Signed with a Developer ID and notarized by Apple, so it opens like any other app.<br>
+    <p class="fine">Requires macOS 15 or later on Apple silicon. Signed with a Developer ID and notarized by Apple, so it opens like any other app.<br>
     Prefer to build it yourself? See <a href="https://github.com/Pickausernaame/pasternak#build-from-source">Build from source</a>.</p>
   </div>
 </section>

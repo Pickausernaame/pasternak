@@ -189,7 +189,9 @@ extension View {
         } else if #available(macOS 26, *) {
             self.glassEffect(.regular, in: .rect(cornerRadius: Metrics.panelRadius))
         } else {
-            self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
+            // macOS 15: no Liquid Glass; clip the cards like the plain fill does.
+            self.clipShape(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))
         }
         #else
         self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous))

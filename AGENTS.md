@@ -8,7 +8,7 @@ with an encrypted local store, screenshots with an annotation editor, and an MCP
 read the history and images. No cloud and no network beyond opt-in update checks; Sparkle is the only third-party dependency.
 
 ## Build, test, run
-- Requires macOS 26 and Xcode 26 (Swift 6.2, strict concurrency). The Command Line Tools' `swift` is too old:
+- Runs on macOS 15+ (Liquid Glass on 26, guarded with `#available`); building needs Xcode 26 (Swift 6.2, strict concurrency). The Command Line Tools' `swift` is too old:
   use `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` or `xcode-select -s` to Xcode.
 - `swift build` / `swift test` (Swift Testing, `Tests/PasternakCoreTests`).
 - `scripts/bundle.sh` builds a release `.app`, compiles the icon, ad-hoc signs it, installs to

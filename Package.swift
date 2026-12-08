@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Pasternak",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [
         .executable(name: "Pasternak", targets: ["Pasternak"]),
         .executable(name: "pasternak-cli", targets: ["pasternak-cli"]),

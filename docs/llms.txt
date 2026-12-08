@@ -1,6 +1,6 @@
 # Pasternak
 
-> Pasternak is a free, open-source (MIT) clipboard manager and screenshot tool for macOS, with an MCP server so AI agents such as Claude Code and Codex can read your clipboard history and screenshots. It is a native menu-bar app for macOS 26 or later on Apple silicon. History is stored locally, encrypted with AES-GCM; there is no cloud sync and no telemetry.
+> Pasternak is a free, open-source (MIT) clipboard manager and screenshot tool for macOS, with an MCP server so AI agents such as Claude Code and Codex can read your clipboard history and screenshots. It is a native menu-bar app for macOS 15 or later on Apple silicon. History is stored locally, encrypted with AES-GCM; there is no cloud sync and no telemetry.
 
 Key facts:
 

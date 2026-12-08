@@ -9,7 +9,7 @@ History, search and screenshots, local and encrypted. Connect Claude Code, Codex
 
 **[pasternak.app](https://pasternak.app)** · [Download](https://github.com/Pickausernaame/pasternak/releases/latest/download/Pasternak.dmg)
 
-![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
+![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-Sparkle_only-brightgreen)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -119,7 +119,7 @@ History, search and screenshots, local and encrypted. Connect Claude Code, Codex
 
 ## Install
 
-Pasternak needs **macOS 26 or later** on Apple silicon.
+Pasternak needs **macOS 15 Sequoia or later** on Apple silicon. On macOS 26 the panel uses Liquid Glass.
 
 ### Download
 
@@ -262,7 +262,7 @@ Found a security issue? Please use [private vulnerability reporting](../../secur
 
 ## FAQ
 
-**Why macOS 26 only?** Pasternak is built on the newest SwiftUI, ScreenCaptureKit and Vision APIs, and it's a one-person project.
+**Why macOS 15 or later?** Screen recording and parts of the UI use ScreenCaptureKit and SwiftUI APIs that macOS 14 doesn't have, and it's a one-person project.
 
 **How do I delete everything?** Quit Pasternak, delete `~/Library/Application Support/Pasternak/`
 and the `local.pasternak.app` item in Keychain Access.
