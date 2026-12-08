@@ -111,7 +111,7 @@ History, search and screenshots, local and encrypted. Connect Claude Code, Codex
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Paste anywhere</b><br><sub>⌘⇧V, type, Return pastes into the app you were in. ⇧Return pastes plain text.</sub></td>
+<td width="33%" valign="top"><b>Paste anywhere</b><br><sub>⌘⇧V, type, Return pastes into the app you were in. ⇧Return pastes plain text. Drag a card up to keep it first; change shortcuts in Settings › Shortcuts.</sub></td>
 <td width="33%" valign="top"><b>Encrypted and local</b><br><sub>AES-GCM on disk, key in your Keychain. No cloud, no telemetry; the network only for opt-in update checks.</sub></td>
 <td width="33%" valign="top"><b>Secrets in scripts</b><br><sub><code>$(pasternak get &lt;id&gt;)</code> puts a secret into a command without showing it, optionally after Touch ID.</sub></td>
 </tr>
