@@ -6,6 +6,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Pasternak</title>
         <item>
+            <title>1.0.2</title>
+            <pubDate>Tue, 08 Dec 2026 11:11:41 +0200</pubDate>
+            <sparkle:version>1.0.2</sparkle:version>
+            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Pickausernaame/pasternak/releases/download/v1.0.2/Pasternak-1.0.2.dmg" length="4369266" type="application/octet-stream" sparkle:edSignature="AduFLywQ95wpoqPzE4yZpk9rMArc+ttPgfZ5+LKKGvq1jvF3+4Kf/S5gHXRvMAOFC3cdl4NuvMe5/I1CcpSzDQ=="/>
+        </item>
+        <item>
             <title>1.0.1</title>
             <pubDate>Tue, 08 Dec 2026 09:50:36 +0200</pubDate>
             <sparkle:version>1.0.1</sparkle:version>
@@ -26,6 +35,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: 138VGkuqZk3qs/hvG5psEaYzqN1YFIKZpw1g4jclthsMqo4fEpKmYhRNqQxSTEQJ4VgIGE7HE2foq8DynkUTCA==
-length: 1817
+edSignature: xKP3LrDYWn1ZrA1jUT0BBFpF/y220rGjuiiyf/CbCwjGRAqaA6JD0sJ/Y5DrG/2WJ1Ae+SMpWQfdILu7XDcbCw==
+length: 2509
 -->
