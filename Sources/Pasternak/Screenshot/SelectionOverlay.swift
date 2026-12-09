@@ -44,6 +44,7 @@ final class SelectionOverlay {
             panel.isOpaque = true
             panel.hasShadow = false
             panel.acceptsMouseMovedEvents = true
+            panel.isReleasedWhenClosed = false  // ARC owns it; `finish` closes it
             panel.setFrame(display.frame, display: false)
             let view = OverlayView(overlay: self, displayIndex: index)
             panel.contentView = view
@@ -78,7 +79,13 @@ final class SelectionOverlay {
     fileprivate func finish(_ result: Result) {
         guard let completion else { return }
         self.completion = nil
-        for panel in panels { panel.orderOut(nil) }
+        // Tear the views down, not just hide them: an ordered-out panel can still get queued mouse events, and
+        // the overlay is gone once the capture continues.
+        for panel in panels {
+            panel.contentView = nil
+            panel.orderOut(nil)
+            panel.close()
+        }
         panels.removeAll()
         NSCursor.arrow.set()
         completion(result)
@@ -138,7 +145,9 @@ private final class OverlayPanel: NSPanel {
 }
 
 private final class OverlayView: NSView {
-    private unowned let overlay: SelectionOverlay
+    /// Weak: AppKit may deliver a last mouse event after the overlay finished and was released (that crashed
+    /// with `unowned`). Every handler does nothing once it is gone.
+    private weak var overlay: SelectionOverlay?
     private let index: Int
     private var tracking: NSTrackingArea?
 
@@ -167,15 +176,19 @@ private final class OverlayView: NSView {
         window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
     }
 
-    override func mouseDown(with event: NSEvent) { overlay.mouseDown(at: global(event)) }
-    override func mouseDragged(with event: NSEvent) { overlay.mouseDragged(to: global(event)) }
-    override func mouseUp(with event: NSEvent) { overlay.mouseUp(at: global(event)) }
-    override func mouseMoved(with event: NSEvent) { overlay.mouseMoved(to: global(event)) }
-    override func keyDown(with event: NSEvent) { overlay.key(event) }
-    override func rightMouseDown(with event: NSEvent) { overlay.key(event) }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil, let tracking { removeTrackingArea(tracking); self.tracking = nil }
+    }
+
+    override func mouseDown(with event: NSEvent) { overlay?.mouseDown(at: global(event)) }
+    override func mouseDragged(with event: NSEvent) { overlay?.mouseDragged(to: global(event)) }
+    override func mouseUp(with event: NSEvent) { overlay?.mouseUp(at: global(event)) }
+    override func mouseMoved(with event: NSEvent) { overlay?.mouseMoved(to: global(event)) }
+    override func keyDown(with event: NSEvent) { overlay?.key(event) }
+    override func rightMouseDown(with event: NSEvent) { overlay?.key(event) }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        guard let ctx = NSGraphicsContext.current?.cgContext, let overlay else { return }
         let display = overlay.displays[index]
         let image = overlay.images[index]
         ctx.draw(image, in: bounds)
@@ -214,7 +227,7 @@ private final class OverlayView: NSView {
             let text = overlay.selection.map { "\(Int($0.width * display.scale)) × \(Int($0.height * display.scale))" }
                 ?? "Drag to capture · Space: window · Esc: cancel"
             let mag = magnifierBox(at: local)
-            drawMagnifier(in: mag, display: display, image: image, ctx: ctx)
+            drawMagnifier(in: mag, cursor: overlay.cursor, display: display, image: image, ctx: ctx)
             drawHint(text, attachedTo: mag, above: mag.minY > local.y)  // keep the hint away from the cursor
         } else {
             let anchor = CGRect(x: local.x + 16, y: local.y - 16, width: 0, height: 0)
@@ -249,9 +262,9 @@ private final class OverlayView: NSView {
         (text as NSString).draw(at: CGPoint(x: box.minX + 6, y: box.minY + 3), withAttributes: hintAttrs)
     }
 
-    private func drawMagnifier(in box: CGRect, display: DisplayInfo, image: CGImage, ctx: CGContext) {
+    private func drawMagnifier(in box: CGRect, cursor: CGPoint, display: DisplayInfo, image: CGImage, ctx: CGContext) {
         let radius: CGFloat = 7  // points around the cursor
-        let sample = CGRect(x: overlay.cursor.x - radius, y: overlay.cursor.y - radius,
+        let sample = CGRect(x: cursor.x - radius, y: cursor.y - radius,
                             width: radius * 2 + 1, height: radius * 2 + 1)
         // Near a screen edge only part of the sample exists: draw it at its true place, the rest stays dark.
         let visible = sample.intersection(display.frame)

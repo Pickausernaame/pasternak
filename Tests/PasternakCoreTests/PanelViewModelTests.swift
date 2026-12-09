@@ -49,3 +49,36 @@ struct PanelViewModelTests {
         #expect(model.visibleItems.map(\.plainText) == ["mine"])
     }
 }
+
+/// ⇧-click and ⇧←/→ pick several cards; Return pastes them in the order they were picked.
+@MainActor @Test func pickingSeveralCardsPastesThemInPickOrder() {
+    let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
+    for (i, s) in ["a", "b", "c"].enumerated() { store.add(Fx.item(s, at: Fx.now.addingTimeInterval(Double(i)))) }
+    let model = PanelViewModel(store: store)  // visible newest first: c, b, a
+    #expect(PanelKeymap.command(for: KeyInput(keyCode: 124, characters: "", command: false, shift: true,
+                                              control: false, option: false)) == .extendRight)
+
+    _ = model.handle(.extendRight)
+    #expect(model.picked.map(\.plainText) == ["c", "b"])
+    model.togglePick(2)
+    model.togglePick(0)
+    #expect(model.picked.map(\.plainText) == ["b", "a"])
+    #expect(model.handle(.paste(plain: false)) == .pasteMany(model.picked, plain: false))
+
+    _ = model.handle(.moveLeft)  // a plain move starts over
+    #expect(model.picked.isEmpty)
+    #expect(model.handle(.paste(plain: false)) == .paste(model.visibleItems[0], plain: false))
+}
+
+/// Edit from a card's menu opens the picked images together with the card that was clicked.
+@MainActor @Test func editFromMenuOpensPickedImagesWithTheClickedOne() {
+    let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
+    for i in 0..<3 { store.add(Screenshot.historyItem(png: Fx.png(width: 4 + i, height: 4), now: Fx.now.addingTimeInterval(Double(i)))!) }
+    let model = PanelViewModel(store: store)
+    let shots = model.visibleItems
+    #expect(model.editAction(for: shots[2]) == .edit(shots[2]))  // nothing picked: just that one
+    model.togglePick(0)
+    model.togglePick(1)
+    #expect(model.editAction(for: shots[2]) == .editMany([shots[0], shots[1], shots[2]]))
+    #expect(model.editAction(for: shots[1]) == .editMany([shots[0], shots[1]]))
+}

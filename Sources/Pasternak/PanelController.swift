@@ -23,6 +23,8 @@ final class KeyablePanel: NSPanel {
 @MainActor
 final class PanelController {
     var onImage: ((ImageAction, Data) -> Void)?
+    /// Several image cards at once, opened in one editor.
+    var onEditImages: (([Data]) -> Void)?
     static let height: CGFloat = 276
     static let margin: CGFloat = 12
 
@@ -50,7 +52,10 @@ final class PanelController {
 
         let root = RibbonView(model: model, menu: menu,
                               onPaste: { [weak self] item, plain in self?.perform(.paste(item, plain: plain)) },
-                              onImage: { [weak self] item, action in self?.imageAction(action, item) },
+                              onImage: { [weak self] item, action in
+                                  guard let self else { return }
+                                  if action == .edit { self.perform(self.model.editAction(for: item)) } else { self.imageAction(action, item) }
+                              },
                               onTogglePin: { [weak self] item in self?.perform(.togglePin(item.id)) },
                               onMoveToTop: { [weak self] item in self?.store.touch(id: item.id) })
         panel.contentView = NSHostingView(rootView: root)
@@ -77,9 +82,12 @@ final class PanelController {
         installKeyMonitor()
     }
 
+    private func imagePNG(_ item: ClipItem) -> Data? {
+        item.representations.first(where: { $0.type == PBType.png }).flatMap { try? store.data(for: $0) }
+    }
+
     private func imageAction(_ action: ImageAction, _ item: ClipItem) {
-        guard let rep = item.representations.first(where: { $0.type == PBType.png }),
-              let png = try? store.data(for: rep) else { return NSSound.beep() }
+        guard let png = imagePNG(item) else { return NSSound.beep() }
         hide()
         onImage?(action, png)
     }
@@ -125,6 +133,22 @@ final class PanelController {
             model.select(model.selectedIndex)
         case .edit(let item):
             imageAction(.edit, item)
+        case .editMany(let items):
+            let pngs = items.compactMap(imagePNG)
+            guard !pngs.isEmpty else { NSSound.beep(); return }
+            hide()
+            onEditImages?(pngs)
+        case .pasteMany(let items, let plain):
+            hide()
+            Task {
+                switch await paster.paste(items, plainText: plain) {
+                case .copiedOnly:
+                    Prefs.playIfEnabled(toggle: Prefs.soundOnPaste, sound: Prefs.pasteSound)
+                    showAccessibilityHintOnce()
+                case .failed, .fileMissing: NSSound.beep()
+                case .pasted: Prefs.playIfEnabled(toggle: Prefs.soundOnPaste, sound: Prefs.pasteSound)
+                }
+            }
         case .togglePin(let id):
             if let item = store.items.first(where: { $0.id == id }) { store.setPinned(id: id, !item.isPinned) }
         case .toggleSecret(let id):

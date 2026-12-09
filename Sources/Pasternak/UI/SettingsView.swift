@@ -4,11 +4,12 @@ import SwiftUI
 
 struct SettingsView: View {
     enum Pane: String, CaseIterable {
-        case general = "General", shortcuts = "Shortcuts", history = "History", secrets = "Secrets", stats = "Stats", ai = "AI"
+        case general = "General", shortcuts = "Shortcuts", screenshots = "Screenshots", history = "History", secrets = "Secrets", stats = "Stats", ai = "AI"
         var symbol: String {
             switch self {
             case .general: "gearshape"
             case .shortcuts: "keyboard"
+            case .screenshots: "macwindow"
             case .history: "clock.arrow.circlepath"
             case .secrets: "lock"
             case .stats: "chart.bar"
@@ -59,6 +60,7 @@ struct SettingsView: View {
             switch pane {
             case .general: general
             case .shortcuts: ShortcutsSection()
+            case .screenshots: WindowBackdropSection()
             case .history: history
             case .secrets: secrets
             case .stats: StatsPane(recorder: stats)

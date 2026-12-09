@@ -19,7 +19,7 @@ final class ScreenshotController {
     init(store: HistoryStore, didAdd: @escaping () -> Void) {
         self.store = store
         self.didAdd = didAdd
-        thumbnails.onEdit = { [weak self] capture in self?.openEditor(png: capture.png) }
+        thumbnails.onEdit = { [weak self] capture in self?.openEditor(png: capture.png, layers: capture.layers) }
     }
 
     /// History card actions.
@@ -27,26 +27,41 @@ final class ScreenshotController {
 
     func pin(png: Data) {
         guard let capture = Capture.from(png: png) else { return NSSound.beep() }
-        PinWindow.show(capture) { [weak self] in self?.openEditor(png: $0.png) }
+        PinWindow.show(capture) { [weak self] in self?.openEditor(png: $0.png, layers: $0.layers) }
+    }
+
+    /// Several image cards in one editor, side by side on a background.
+    func openEditor(pngs: [Data]) {
+        let images: [(CGImage, CGFloat)] = pngs.compactMap { png in
+            guard let rep = NSBitmapImageRep(data: png), let image = rep.cgImage else { return nil }
+            return (image, rep.size.width > 0 ? max(1, CGFloat(rep.pixelsWide) / rep.size.width) : 1)
+        }
+        guard !images.isEmpty else { return NSSound.beep() }
+        EditorWindow.show(images: images) { [weak self] png, _ in self?.deliverEdited(png) }
     }
 
     /// Opens any PNG (a fresh capture or an image card) in the editor; the result is a new history item.
-    func openEditor(png: Data) {
+    /// With `layers` (a fresh window screenshot) the editor gets the bare window and its background separately.
+    func openEditor(png: Data, layers: BackdropLayers? = nil) {
         guard let rep = NSBitmapImageRep(data: png), let image = rep.cgImage else { return NSSound.beep() }
         let scale = rep.size.width > 0 ? max(1, CGFloat(rep.pixelsWide) / rep.size.width) : 1
-        EditorWindow.show(image: image, pixelsPerPoint: scale) { [weak self] png, _ in
-            guard let self else { return }
-            if let item = Screenshot.historyItem(png: png, now: Date()) {
-                store.add(item)
-                didAdd()
-            }
-            let pbItem = NSPasteboardItem()
-            for (type, data) in Screenshot.pasteboardTypes(png: png) {
-                pbItem.setData(data, forType: NSPasteboard.PasteboardType(type))
-            }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.writeObjects([pbItem])
+        EditorWindow.show(image: layers?.image ?? image, backdrop: layers?.backdrop, pixelsPerPoint: scale) { [weak self] png, _ in
+            self?.deliverEdited(png)
         }
+    }
+
+    /// The editor's result: a new history item, also on the clipboard (the originals stay).
+    private func deliverEdited(_ png: Data) {
+        if let item = Screenshot.historyItem(png: png, now: Date()) {
+            store.add(item)
+            didAdd()
+        }
+        let pbItem = NSPasteboardItem()
+        for (type, data) in Screenshot.pasteboardTypes(png: png) {
+            pbItem.setData(data, forType: NSPasteboard.PasteboardType(type))
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([pbItem])
     }
 
     func start(_ kind: Kind) {
@@ -69,6 +84,7 @@ final class ScreenshotController {
             var images: [CGImage] = []
             for display in displays { images.append(try await ScreenCapturer.freeze(display)) }
             let result: CGImage?
+            var layers: BackdropLayers?
             var index = cursorIndex
             switch kind {
             case .fullScreen:
@@ -111,11 +127,14 @@ final class ScreenshotController {
                     result = try await ScrollCapture.run(target.frame.intersection(displays[i].frame), on: displays[i])
                 case .window(let target, let i):
                     index = i
-                    result = try await ScreenCapturer.capture(window: target.id, scale: displays[i].scale)
+                    let window = try await ScreenCapturer.capture(window: target.id, scale: displays[i].scale)
+                    let backdrop = WindowBackdrop.load(from: .standard)
+                    result = backdrop.render(window, scale: displays[i].scale)
+                    if backdrop.isFramed { layers = BackdropLayers(image: window, backdrop: backdrop) }
                 }
             }
             previousApp?.activate()
-            if let result { deliver(result, scale: displays[index].scale, screen: screens[index]) }
+            if let result { deliver(result, layers: layers, scale: displays[index].scale, screen: screens[index]) }
         } catch {
             previousApp?.activate()
             log.error("Screenshot failed: \(error.localizedDescription, privacy: .public)")
@@ -133,8 +152,9 @@ final class ScreenshotController {
         return Capture(png: png, image: nsImage, pointSize: pointSize)
     }
 
-    private func deliver(_ image: CGImage, scale: CGFloat, screen: NSScreen) {
-        guard let capture = Self.capture(image, scale: scale) else { return }
+    private func deliver(_ image: CGImage, layers: BackdropLayers?, scale: CGFloat, screen: NSScreen) {
+        guard var capture = Self.capture(image, scale: scale) else { return }
+        capture.layers = layers
         let png = capture.png
         if let item = Screenshot.historyItem(png: png, now: Date()) {
             store.add(item)

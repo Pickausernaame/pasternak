@@ -61,6 +61,8 @@ enum ScreenCapturer {
             contentFilter: SCContentFilter(display: scDisplay, excludingWindows: own), configuration: config)
     }
 
+    /// Exactly the window, without the system shadow (its offset made the window sit off-center
+    /// and its translucency turned white in apps that flatten images); framing is `WindowBackdrop`'s job.
     static func capture(window id: CGWindowID, scale: CGFloat) async throws -> CGImage {
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
         guard let window = content.windows.first(where: { $0.windowID == id }) else { throw CaptureError.windowNotFound }
@@ -69,7 +71,7 @@ enum ScreenCapturer {
         config.height = Int(window.frame.height * scale)
         config.showsCursor = false
         config.captureResolution = .best
-        config.ignoreShadowsSingleWindow = false
+        config.ignoreShadowsSingleWindow = true
         return try await SCScreenshotManager.captureImage(
             contentFilter: SCContentFilter(desktopIndependentWindow: window), configuration: config)
     }

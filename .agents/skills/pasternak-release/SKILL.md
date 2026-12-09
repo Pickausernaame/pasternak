@@ -51,8 +51,10 @@ Creating a release by hand: upload both.
 ## Deploying the site
 
 `docs/` is the site: `index.html`, `site.css`, `img/`, `assets/` (README images), `appcast.xml`. It is served by
-the Cloudflare Worker `pasternak` (static assets only, `site/cloudflare.config.ts`, domains pasternak.app and
-www). `deploy-site.sh` uploads only git-tracked files under `docs/` plus the working-tree `appcast.xml`, and
+the Cloudflare Worker `pasternak` (`site/cloudflare.config.ts`, domains pasternak.app and www). It is built with
+Vite (`site/vite.config.ts`, `SITE_DIR` = the staged copy of `docs/`; run `npm ci` in `site/` once). Its only code,
+`site/src/worker.ts`, counts clicks on `/download` and `/github` in Analytics Engine (dataset `pasternak_clicks`)
+and redirects to GitHub; `scripts/site-stats.sh` reads the counts. `deploy-site.sh` uploads only git-tracked files under `docs/` plus the working-tree `appcast.xml`, and
 aborts if anything looks like a credential. So commit landing changes first, then deploy.
 It refuses to run where `docs/index.html` isn't committed — that would replace the landing with an empty site.
 Release and deploy from a clean checkout that matches `origin/main` (the public branch): a site-only change

@@ -81,3 +81,23 @@ struct PasterTests {
     guardian.secretWasCaptured(reason: .passwordManager)
     #expect(pb.string(forType: .string) == "hunter2")
 }
+
+/// Several items: neighbouring texts go in one paste (one per line), images and files one ⌘V each, in order.
+@MainActor @Test func pastingSeveralItemsJoinsTextAndPastesImagesOneByOne() async {
+    final class RecordingKeys: KeystrokeSending {
+        let pb: NSPasteboard
+        var pasted: [String] = []
+        init(_ pb: NSPasteboard) { self.pb = pb }
+        func sendCommandV() { pasted.append(pb.string(forType: .string) ?? (pb.data(forType: .png) != nil ? "<png>" : "?")) }
+    }
+    let pb = NSPasteboard(name: .init("pasternak-test-\(UUID())"))
+    let store = HistoryStore(items: [], blobs: InMemoryBlobStore())
+    let image = Classifier.classify(PasteboardSnapshot(items: [["public.png": Fx.png(width: 2, height: 2)]]),
+                                    source: Fx.safari, now: Fx.now)!
+    let keys = RecordingKeys(pb)
+    let paster = Paster(pasteboard: pb, store: store, ax: FakeAX(trusted: true), keys: keys)
+    paster.pasteInterval = .zero
+    let result = await paster.paste([Fx.item("a"), image, Fx.item("b"), Fx.item("c")], plainText: false)
+    #expect(result == .pasted)
+    #expect(keys.pasted == ["a", "<png>", "b\nc"])
+}

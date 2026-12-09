@@ -3,12 +3,20 @@ import PasternakCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// A window screenshot before its background was burned in: the bare window and the background settings.
+struct BackdropLayers {
+    let image: CGImage
+    let backdrop: WindowBackdrop
+}
+
 /// A finished screenshot: PNG bytes plus its size in points (for Retina-correct display).
 struct Capture {
     let png: Data
     let image: NSImage
     let pointSize: NSSize
     let date = Date()
+    /// Window screenshots keep the bare window and its background apart, so the editor can change the background.
+    var layers: BackdropLayers?
 
     var fileName: String {
         let f = DateFormatter()

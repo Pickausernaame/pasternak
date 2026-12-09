@@ -139,12 +139,17 @@ struct RibbonView: View {
                 LazyHStack(spacing: 10) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         CardView(item: item, index: index, isSelected: index == model.selectedIndex,
-                                 reveal: index == model.selectedIndex && model.isRevealing)
+                                 reveal: index == model.selectedIndex && model.isRevealing,
+                                 pickNumber: model.pickedIDs.firstIndex(of: item.id).map { $0 + 1 })
                             .id(item.id)
                             // Select on the first click right away; a plain second `.onTapGesture` would wait
                             // out the double-click interval before selecting.
                             .onTapGesture(count: 2) { onPaste(item, false) }
-                            .simultaneousGesture(TapGesture().onEnded { model.select(index) })
+                            .simultaneousGesture(TapGesture().onEnded {
+                                // ⇧-click picks several cards; a plain click starts over with this one.
+                                if NSEvent.modifierFlags.contains(.shift) { model.togglePick(index) }
+                                else { model.clearPicks(); model.select(index) }
+                            })
                             .offset(y: lift?.id == item.id ? lift!.dy : 0)
                             .opacity(lift?.id == item.id && lift!.dy < -liftThreshold ? 0.6 : 1)
                             .simultaneousGesture(liftGesture(item, index: index))

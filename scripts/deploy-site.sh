@@ -1,5 +1,6 @@
 #!/bin/bash
-# Deploys docs/ to https://pasternak.app (Cloudflare Worker "pasternak", static assets only; site/cloudflare.config.ts).
+# Deploys docs/ to https://pasternak.app (Cloudflare Worker "pasternak": static pages plus the counted /download and
+# /github redirects in site/src/worker.ts; site/cloudflare.config.ts, built with Vite).
 # Only files tracked by git are uploaded, plus docs/appcast.xml as release.sh just wrote it, so untracked or
 # ignored files (docs/specs/, .env, notes) never leave the machine. No credentials live in the repo: cf uses
 # the login from `cf auth login` (stored by cf outside the repo) or CLOUDFLARE_API_TOKEN from the environment.
@@ -26,4 +27,4 @@ fi
 
 cd site
 [ -d node_modules ] || npm ci --silent
-npx cf deploy "$STAGE/docs" "$@"
+SITE_DIR="$STAGE/docs" npx cf deploy "$@"

@@ -7,6 +7,8 @@ struct CardView: View {
     let index: Int
     let isSelected: Bool
     var reveal = false
+    /// 1-based place among the ⇧-picked cards (the paste order), or nil.
+    var pickNumber: Int?
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -21,6 +23,23 @@ struct CardView: View {
         .padding(.vertical, 11)
         .frame(width: Metrics.cardSize.width, height: Metrics.cardSize.height)
         .background(background, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
+        .overlay {
+            if pickNumber != nil {
+                RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 2.5)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            // Paste order, over the ⌘N hint (which doesn't apply while picking).
+            if let pickNumber {
+                Text("\(pickNumber)")
+                    .font(.system(size: 12, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(.white)
+                    .frame(minWidth: 22, minHeight: 22)
+                    .background(Color.accentColor, in: Circle())
+                    .padding(8)
+            }
+        }
         .shadow(color: .black.opacity(isSelected ? 0.3 : 0), radius: 12, y: 8)
         .scaleEffect(isSelected ? 1.03 : 1)
         .offset(y: isSelected ? -4 : 0)
@@ -40,7 +59,7 @@ struct CardView: View {
     private var header: some View {
         HStack(spacing: 7) {
             Image(nsImage: item.source.fromAgent ? AppIcons.agentIcon(for: item.source.agentName)
-                                                 : AppIcons.icon(for: item.source.bundleID))
+                                                 : AppIcons.icon(for: item.source))
                 .resizable()
                 .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 0) {
@@ -153,6 +172,16 @@ struct CardView: View {
 enum AppIcons {
     private static var cache: [String: NSImage] = [:]
     private static let fallback = NSImage(systemSymbolName: "app", accessibilityDescription: nil) ?? NSImage()
+
+    /// Pasternak's own screenshots and recordings have no source app: they get the icon of macOS's Screenshot app.
+    static func icon(for source: SourceApp) -> NSImage {
+        if source.bundleID == nil, ["Screenshot", "Screen Recording"].contains(source.name) {
+            let icon = icon(for: "com.apple.screenshot.launcher")
+            if icon !== fallback { return icon }
+            return NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: nil) ?? fallback
+        }
+        return icon(for: source.bundleID)
+    }
 
     static func icon(for bundleID: String?) -> NSImage {
         guard let bundleID else { return fallback }

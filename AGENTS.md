@@ -16,9 +16,11 @@ read the history and images. No cloud and no network beyond opt-in update checks
 - `scripts/release.sh` builds `build/Pasternak-<version>.dmg` (drag-to-Applications window, background from
   `scripts/dmg/`), signs it with the Developer ID and notarizes it via the `pasternak` notarytool Keychain profile.
   `--publish` also creates the GitHub release and runs `scripts/deploy-site.sh`.
-- `scripts/deploy-site.sh` deploys `docs/` (landing page + `appcast.xml`) to pasternak.app: a static-assets Cloudflare
-  Worker configured in `site/cloudflare.config.ts`, via the `cf` CLI and its own login (`cf auth login`; no tokens in
-  the repo). It uploads only git-tracked files and refuses anything that looks like a credential.
+- `scripts/deploy-site.sh` deploys `docs/` (landing page + `appcast.xml`) to pasternak.app: a Cloudflare Worker
+  configured in `site/cloudflare.config.ts` and built with Vite, via the `cf` CLI and its own login (`cf auth login`; no
+  tokens in the repo). It uploads only git-tracked files and refuses anything that looks like a credential. The Worker
+  (`site/src/worker.ts`) serves the files and counts `/download` and `/github` clicks (UTM tags, referring site,
+  country; no cookies or IPs) in Analytics Engine; `scripts/site-stats.sh [days] [day]` prints them.
 - Builds signed with the Developer ID keep their grants across rebuilds. Ad-hoc signing means macOS forgets Accessibility, Screen Recording and Keychain grants after every rebuild.
 
 ## Layout
@@ -37,11 +39,12 @@ Three SwiftPM targets (`Package.swift`):
 - `Secrets/`: `SecretDetector` + `SecretRules` (generated from gitleaks rules, MIT); masking for previews.
 - `Storage/`: `HistoryStore` (in-memory list, limits, pins, search), `EncryptedPersistence` (AES-GCM
   `history.sealed` + `blobs/`), `KeyProvider` (256-bit key in the login Keychain), `BlobStore`, `FuzzyMatch`.
-- `Panel/`: `PanelViewModel`, `PanelCommand` — keyboard-driven ribbon logic, decoupled from NSEvent.
+- `Panel/`: `PanelViewModel`, `PanelCommand` — keyboard-driven ribbon logic, decoupled from NSEvent; ⇧ picks several cards (`pickedIDs`, pick order).
 - `Settings/Shortcuts.swift`: `Shortcut`, `ShortcutAction` (defaults), `ShortcutStore` (UserDefaults, validation, conflicts).
-- `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility).
+- `Paste/Paster.swift`: writes an item back and sends ⌘V (needs Accessibility); several items: texts joined, others one ⌘V each.
 - `Paste/SecretPasteGuard.swift`: clears a secret from the system clipboard after one ⌘V (history keeps it).
-- `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture).
+- `Screenshot/`: `Screenshot` (point→pixel geometry, history item), `Stitcher` (scrolling capture),
+  `WindowBackdrop` (window screenshots on a color/gradient/image background with padding, shadow, corners; settings keys).
 - `Stats/UsageStats.swift`: daily copy/paste counts per app and "from → to" flows, retention, `stats.sealed`.
 - `Recording/GIFEncoder.swift`: video → GIF (identical frames merged), stills and poster frames.
 - `AI/`: `SocketProtocol` (`AIRequest`/`AIResponse`/`ImageMark`), `AIService` (answers requests against the
@@ -51,12 +54,12 @@ Three SwiftPM targets (`Package.swift`):
 - `AppDelegate.swift`: wiring — store, monitor, panel, hotkeys (defaults ⌘⇧V panel, ⌥⇧3 full screen / ⌥⇧4 area / ⌥⇧2 window / ⌥⇧6 scrolling screenshots, digits as in macOS, ⌥⇧5 recording; user-editable via `ShortcutStore`), menu, socket.
 - `PanelController.swift`, `UI/RibbonView.swift`, `UI/CardView.swift`: the history panel.
 - `UI/SettingsView.swift`, `Settings.swift` (`Prefs` keys, CLI installer), `UI/StatsPane.swift` (Settings › Stats),
-  `UI/ShortcutRecorder.swift` (Settings › Shortcuts).
+  `UI/ShortcutRecorder.swift` (Settings › Shortcuts), `UI/WindowBackdropSection.swift` (Settings › Screenshots; `BackdropControls` also used by the editor).
 - `StatsRecorder.swift`: counts copies (capture), pastes (global ⌘V + panel paste) and saves `stats.sealed`.
 - `Screenshot/`: `ScreenshotController` (capture flows + MCP `ImageTools`), `ScreenCapturer` (ScreenCaptureKit),
   `SelectionOverlay`, `ScrollCapture`, `ScreenRecorder` (MP4 via `SCRecordingOutput` + red outline/Stop pill),
   `Thumbnails` (floating thumbnail, recording thumbnail, pinned window, save panel).
-- `Editor/`: `EditorModel` (annotations, hit testing, undo, `AnnotationRenderer`), `EditorView`.
+- `Editor/`: `EditorModel` (objects in canvas pixels, independent of the image; multi-selection, hit testing, undo, background via `WindowBackdrop` + `Placement` (move/scale/rotate of the image), `AnnotationRenderer`), `EditorView`.
 - `SocketServer.swift`: serves `AIService` on `~/Library/Application Support/Pasternak/pasternak.sock` (0600, same uid only).
 - `HotKey.swift`: Carbon global hotkeys.
 - `Updates.swift`: Sparkle (`SPUStandardUpdaterController`, gentle reminders for a menu-bar app). Feed and public

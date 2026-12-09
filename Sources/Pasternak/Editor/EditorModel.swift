@@ -1,8 +1,10 @@
 import AppKit
 import CoreImage
+import PasternakCore
 import Vision
 
-/// One annotation in image pixel coordinates (origin top-left).
+/// One object on the editor's canvas (arrow, frame, text, picture…), in canvas pixels, origin top-left. Without a
+/// background the canvas is the image itself; with one it is the whole frame, and objects don't follow the image.
 struct Annotation: Identifiable, Equatable {
     enum Shape: Equatable {
         case arrow(CGPoint, CGPoint)
@@ -10,7 +12,11 @@ struct Annotation: Identifiable, Equatable {
         case text(CGPoint, String)
         case blur(CGRect)
         case number(CGPoint, Int)
+        /// A picture laid on the image (pasted or one of several opened together): frame and clockwise turn.
+        case image(CGImage, CGRect, Double)
     }
+
+    var isImage: Bool { if case .image = shape { true } else { false } }
 
     let id = UUID()
     var shape: Shape
@@ -26,7 +32,19 @@ struct Annotation: Identifiable, Equatable {
             CGRect(origin: p, size: Annotation.textSize(s, width: width)).insetBy(dx: -width, dy: -width)
         case .number(let c, _):
             CGRect(x: c.x - numberRadius, y: c.y - numberRadius, width: numberRadius * 2, height: numberRadius * 2)
+        case .image(_, let r, let angle):
+            Annotation.corners(of: r, turned: angle).reduce(CGRect.null) { $0.union(CGRect(origin: $1, size: .zero)) }
         }
+    }
+
+    /// Corners of `r` turned clockwise by `angle` about its center (top-left, top-right, bottom-right, bottom-left).
+    static func corners(of r: CGRect, turned angle: Double) -> [CGPoint] {
+        let c = CGPoint(x: r.midX, y: r.midY)
+        let t = CGAffineTransform(translationX: -c.x, y: -c.y)
+            .concatenating(CGAffineTransform(rotationAngle: angle))
+            .concatenating(CGAffineTransform(translationX: c.x, y: c.y))
+        return [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY),
+                CGPoint(x: r.minX, y: r.maxY)].map { $0.applying(t) }
     }
 
     var numberRadius: CGFloat { width * 2.2 + 10 }
@@ -40,6 +58,7 @@ struct Annotation: Identifiable, Equatable {
         case .blur(let r): copy.shape = .blur(r.offsetBy(dx: d.width, dy: d.height))
         case .text(let p, let s): copy.shape = .text(shift(p), s)
         case .number(let c, let n): copy.shape = .number(shift(c), n)
+        case .image(let img, let r, let angle): copy.shape = .image(img, r.offsetBy(dx: d.width, dy: d.height), angle)
         }
         return copy
     }
@@ -52,7 +71,8 @@ struct Annotation: Identifiable, Equatable {
     }
 }
 
-/// Editor state: the base image (may lose its background), annotations, tool settings, undo/redo.
+/// Editor state: the base image (may lose its background), annotations, an optional background around the
+/// image (`backdrop`, with the image moved, scaled and turned by `placement`), tool settings, undo/redo.
 @MainActor @Observable
 final class EditorModel {
     enum Tool: String, CaseIterable { case select, arrow, rect, text, blur, number }
@@ -65,17 +85,119 @@ final class EditorModel {
     var color: NSColor = NSColor(hex: "FF3B30")!
     var textBackground = true
     var widthIndex = 1
-    var selectedID: UUID?
+    /// Selected objects; `imageSelected` adds the image itself (on a background, where it can move).
+    var selectedIDs: Set<UUID> = []
+    var imageSelected = false
+    /// The one selected object, if exactly one is selected (handles, recolor, text editing).
+    var selectedID: UUID? {
+        get { selectedIDs.count == 1 && !imageSelected ? selectedIDs.first : nil }
+        set { selectedIDs = newValue.map { [$0] } ?? []; imageSelected = false }
+    }
+    var hasSelection: Bool { !selectedIDs.isEmpty || imageSelected }
     var editingTextID: UUID?
     var isRemovingBackground = false
+    /// nil: no background, the image as is. Set it through `setBackdrop` so objects keep their place on the image.
+    private(set) var backdrop: WindowBackdrop?
+    /// Where the image sits on the background: moved, scaled, turned. Identity without a background.
+    var placement = Placement.identity
     let pixelsPerPoint: CGFloat
 
-    private var undoStack: [(CGImage, [Annotation])] = []
-    private var redoStack: [(CGImage, [Annotation])] = []
+    private struct State { var base: CGImage; var annotations: [Annotation]; var backdrop: WindowBackdrop?; var placement: Placement }
+    private var undoStack: [State] = []
+    private var redoStack: [State] = []
+    private var state: State {
+        get { State(base: base, annotations: annotations, backdrop: backdrop, placement: placement) }
+        set { (base, annotations, backdrop, placement) = (newValue.base, newValue.annotations, newValue.backdrop, newValue.placement) }
+    }
+    @ObservationIgnored private var backgroundCache: (key: WindowBackdrop, size: CGSize, image: CGImage?)?
 
-    init(image: CGImage, pixelsPerPoint: CGFloat) {
+    init(image: CGImage, backdrop: WindowBackdrop? = nil, pixelsPerPoint: CGFloat) {
         base = image
+        self.backdrop = backdrop
         self.pixelsPerPoint = pixelsPerPoint
+    }
+
+    /// The frame (image plus padding) and the image's center on it, in pixels, top-left origin.
+    var layout: (canvas: CGSize, center: CGPoint) {
+        let size = CGSize(width: base.width, height: base.height)
+        return backdrop?.layout(content: size, scale: pixelsPerPoint, placement: placement)
+            ?? (size, CGPoint(x: size.width / 2, y: size.height / 2))
+    }
+
+    /// Image pixel → canvas pixel, through the placement (move, scale, turn about the image's center).
+    var imageToCanvas: CGAffineTransform {
+        guard backdrop != nil else { return .identity }
+        let c = layout.center
+        return CGAffineTransform(translationX: -CGFloat(base.width) / 2, y: -CGFloat(base.height) / 2)
+            .concatenating(CGAffineTransform(scaleX: placement.scale, y: placement.scale))
+            .concatenating(CGAffineTransform(rotationAngle: placement.rotation))
+            .concatenating(CGAffineTransform(translationX: c.x, y: c.y))
+    }
+
+    /// The background picture for the current layout; cached because padding and offset drags redraw often.
+    var backgroundImage: CGImage? {
+        guard let backdrop else { return nil }
+        let size = layout.canvas
+        if let c = backgroundCache, c.key == backdrop, c.size == size { return c.image }
+        let image = backdrop.background(size: size)
+        backgroundCache = (backdrop, size, image)
+        return image
+    }
+
+    /// Turns the background on (last used in Settings, or the default) or off.
+    func setBackdrop(on: Bool) {
+        checkpoint()
+        placement = .identity
+        if on {
+            let saved = WindowBackdrop.load(from: .standard)
+            setBackdrop(saved.isFramed ? saved : .default)
+        } else {
+            setBackdrop(nil)
+        }
+    }
+
+    /// Changes the background; when the frame grows or shrinks (padding, on/off), objects shift with the image
+    /// so marks drawn on it stay where they were.
+    func setBackdrop(_ new: WindowBackdrop?) {
+        let before = layout.center
+        backdrop = new
+        let after = layout.center
+        let d = CGSize(width: after.x - before.x, height: after.y - before.y)
+        if d != .zero { annotations = annotations.map { $0.moved(by: d) } }
+    }
+
+    static let scaleRange: ClosedRange<CGFloat> = 0.1...4
+
+    /// Moves the image (pixels from center); its center stays on the canvas.
+    func moveImage(to offset: CGSize) {
+        guard backdrop != nil else { return }
+        let half = CGSize(width: layout.canvas.width / 2, height: layout.canvas.height / 2)
+        var p = placement
+        p.offset = CGSize(width: min(max(offset.width, -half.width), half.width),
+                          height: min(max(offset.height, -half.height), half.height))
+        placement = p
+    }
+
+    func scaleImage(to scale: CGFloat) {
+        var p = placement
+        p.scale = min(max(scale, Self.scaleRange.lowerBound), Self.scaleRange.upperBound)
+        placement = p
+    }
+
+    /// Radians, normalized to -π…π.
+    func rotateImage(to angle: Double) {
+        var p = placement
+        p.rotation = atan2(sin(angle), cos(angle))
+        placement = p
+    }
+
+    /// Moves, scales or turns the image alone: objects on the canvas stay where they are.
+    func resetPlacement() { placement = .identity }
+
+    /// True when the last checkpoint holds the same background and position as now (nothing to undo).
+    var backdropUnchangedSinceCheckpoint: Bool {
+        guard let last = undoStack.last else { return false }
+        return last.backdrop == backdrop && last.placement == placement && last.annotations == annotations && last.base === base
     }
 
     var strokeWidth: CGFloat { Self.widths[widthIndex] * pixelsPerPoint }
@@ -87,7 +209,7 @@ final class EditorModel {
 
     /// Call before every change that should be undoable.
     func checkpoint() {
-        undoStack.append((base, annotations))
+        undoStack.append(state)
         redoStack.removeAll()
     }
 
@@ -95,24 +217,49 @@ final class EditorModel {
     func dropCheckpoint() { _ = undoStack.popLast() }
 
     func undo() {
-        guard let state = undoStack.popLast() else { return }
-        redoStack.append((base, annotations))
-        (base, annotations) = state
+        guard let previous = undoStack.popLast() else { return }
+        redoStack.append(state)
+        state = previous
         selectedID = nil
     }
 
     func redo() {
-        guard let state = redoStack.popLast() else { return }
-        undoStack.append((base, annotations))
-        (base, annotations) = state
+        guard let next = redoStack.popLast() else { return }
+        undoStack.append(state)
+        state = next
         selectedID = nil
     }
 
+    /// Removes the selected objects (the image itself stays).
     func deleteSelected() {
-        guard let id = selectedID else { return }
+        guard !selectedIDs.isEmpty else { return }
         checkpoint()
-        annotations.removeAll { $0.id == id }
+        annotations.removeAll { selectedIDs.contains($0.id) }
         selectedID = nil
+    }
+
+    /// ⌘A: every object, and the image when it can move (on a background).
+    func selectAll() {
+        selectedIDs = Set(annotations.map(\.id))
+        imageSelected = backdrop != nil
+    }
+
+    /// The image's area on the canvas (turned with it), for hit testing and selection.
+    var imageCorners: [CGPoint] {
+        let w = CGFloat(base.width), h = CGFloat(base.height)
+        return [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0), CGPoint(x: w, y: h), CGPoint(x: 0, y: h)].map { $0.applying(imageToCanvas) }
+    }
+
+    func isOnImage(_ p: CGPoint) -> Bool {
+        CGRect(x: 0, y: 0, width: base.width, height: base.height).contains(p.applying(imageToCanvas.inverted()))
+    }
+
+    /// Selects what a dragged rectangle touches; with `adding` keeps what was selected.
+    func select(in rect: CGRect, adding: Bool) {
+        let hits = Set(annotations.filter { $0.bounds.insetBy(dx: -1, dy: -1).intersects(rect) }.map(\.id))
+        let image = backdrop != nil && imageCorners.reduce(CGRect.null) { $0.union(CGRect(origin: $1, size: .zero)) }.intersects(rect)
+        if adding { selectedIDs.formUnion(hits); imageSelected = imageSelected || image }
+        else { selectedIDs = hits; imageSelected = image }
     }
 
     /// Topmost annotation under the point. Arrows and rectangles are hit near their lines only,
@@ -129,6 +276,11 @@ final class EditorModel {
                     && !r.insetBy(dx: reach, dy: reach).contains(p)
             case .text, .number, .blur:
                 return a.bounds.insetBy(dx: -slop, dy: -slop).contains(p)
+            case .image(_, let r, let angle):
+                // Undo the turn, then test the plain frame.
+                let c = CGPoint(x: r.midX, y: r.midY)
+                let q = CGPoint(x: p.x - c.x, y: p.y - c.y).applying(CGAffineTransform(rotationAngle: -angle))
+                return r.contains(CGPoint(x: q.x + c.x, y: q.y + c.y))
             }
         }
     }
@@ -142,12 +294,11 @@ final class EditorModel {
 
     var selected: Annotation? { annotations.first { $0.id == selectedID } }
 
-    /// Applies a change to the selected annotation as one undo step.
+    /// Applies a change to every selected object as one undo step.
     func changeSelected(_ change: (inout Annotation) -> Void) {
-        guard var a = selected else { return }
+        guard annotations.contains(where: { selectedIDs.contains($0.id) }) else { return }
         checkpoint()
-        change(&a)
-        update(a)
+        for i in annotations.indices where selectedIDs.contains(annotations[i].id) { change(&annotations[i]) }
     }
 
     func update(_ annotation: Annotation) {
@@ -168,8 +319,77 @@ final class EditorModel {
         return true
     }
 
-    /// The final picture: base image with every annotation burned in.
-    func render() -> CGImage? { AnnotationRenderer.render(base: base, annotations) }
+    /// What pixelation reads, in canvas pixels: the background, the image and the pictures on it, so a pixelated
+    /// area hides whatever lies under it.
+    var composite: CGImage {
+        let layers = annotations.filter(\.isImage)
+        guard backdrop != nil || !layers.isEmpty else { return base }
+        if let c = compositeCache, c.base === base, c.layers == layers, c.backdrop == backdrop, c.placement == placement {
+            return c.image
+        }
+        let image = renderCanvas(layers: layers, shadow: false) ?? base
+        compositeCache = (base, layers, backdrop, placement, image)
+        return image
+    }
+    @ObservationIgnored private var compositeCache: (base: CGImage, layers: [Annotation], backdrop: WindowBackdrop?,
+                                                     placement: Placement, image: CGImage)?
+
+    /// Puts a picture over the image, centered and at most 80% of it, selected, ready to move.
+    func addImage(_ image: CGImage, pixelsPerPoint ppp: CGFloat) {
+        let k = pixelsPerPoint / max(ppp, 0.1)
+        var size = CGSize(width: CGFloat(image.width) * k, height: CGFloat(image.height) * k)
+        let shown = CGSize(width: CGFloat(base.width) * placement.scale, height: CGFloat(base.height) * placement.scale)
+        let fit = min(1, shown.width * 0.8 / size.width, shown.height * 0.8 / size.height)
+        size = CGSize(width: size.width * fit, height: size.height * fit)
+        let c = layout.center
+        let rect = CGRect(x: c.x - size.width / 2, y: c.y - size.height / 2, width: size.width, height: size.height)
+        checkpoint()
+        let a = Annotation(shape: .image(image, rect, 0), color: color, width: strokeWidth)
+        annotations.append(a)
+        selectedID = a.id
+        tool = .select
+    }
+
+    /// The final picture: the canvas with every object burned in. Pictures go under the other marks, with the
+    /// image's shadow when the background has one.
+    func render() -> CGImage? {
+        guard backdrop != nil else { return AnnotationRenderer.render(base: base, annotations) }
+        let layers = annotations.filter(\.isImage)
+        guard let ctx = canvasContext(layers: layers, shadow: true) else { return nil }
+        let under = composite
+        for a in annotations where !a.isImage { AnnotationRenderer.draw(a, base: under, in: ctx, scale: 1) }
+        return ctx.makeImage()
+    }
+
+    private func renderCanvas(layers: [Annotation], shadow: Bool) -> CGImage? {
+        guard backdrop != nil else { return AnnotationRenderer.render(base: base, layers) }
+        return canvasContext(layers: layers, shadow: shadow)?.makeImage()
+    }
+
+    /// The framed image with `layers` on it, in a top-left context the size of the canvas.
+    private func canvasContext(layers: [Annotation], shadow: Bool) -> CGContext? {
+        guard let backdrop else { return nil }
+        let framed = backdrop.render(base, scale: pixelsPerPoint, placement: placement)
+        let w = framed.width, h = framed.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(framed, in: CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: 1, y: -1)  // objects use top-left coordinates
+        if !layers.isEmpty {
+            ctx.saveGState()
+            if shadow, backdrop.shadow, backdrop.isFramed {  // shadow offsets ignore the flip: negative is down
+                ctx.setShadow(offset: CGSize(width: 0, height: -10 * pixelsPerPoint), blur: 30 * pixelsPerPoint,
+                              color: CGColor(gray: 0, alpha: 0.45))
+            }
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            for a in layers { AnnotationRenderer.draw(a, base: base, in: ctx, scale: 1) }
+            ctx.endTransparencyLayer()
+            ctx.restoreGState()
+        }
+        return ctx
+    }
 }
 
 extension AnnotationRenderer {
@@ -181,7 +401,11 @@ extension AnnotationRenderer {
         ctx.draw(base, in: CGRect(x: 0, y: 0, width: w, height: h))
         ctx.translateBy(x: 0, y: CGFloat(h))
         ctx.scaleBy(x: 1, y: -1)  // annotations use top-left coordinates
-        for a in annotations { AnnotationRenderer.draw(a, base: base, in: ctx, scale: 1) }
+        // Pictures go under every mark, and pixelation reads them too.
+        let layers = annotations.filter(\.isImage)
+        for a in layers { AnnotationRenderer.draw(a, base: base, in: ctx, scale: 1) }
+        let under = layers.isEmpty ? base : (ctx.makeImage() ?? base)
+        for a in annotations where !a.isImage { AnnotationRenderer.draw(a, base: under, in: ctx, scale: 1) }
         return ctx.makeImage()
     }
 }
@@ -237,6 +461,13 @@ enum AnnotationRenderer {
             guard let pixels = pixelated(base, rect: r.intersection(CGRect(x: 0, y: 0, width: base.width, height: base.height)))
             else { return }
             drawImage(pixels, in: scaled(r.intersection(CGRect(x: 0, y: 0, width: base.width, height: base.height)), s), ctx)
+        case .image(let image, let r, let angle):
+            ctx.translateBy(x: r.midX * s, y: r.midY * s)
+            ctx.rotate(by: angle)  // top-left context: positive turns clockwise
+            ctx.translateBy(x: 0, y: r.height * s / 2)
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.interpolationQuality = .high
+            ctx.draw(image, in: CGRect(x: -r.width * s / 2, y: 0, width: r.width * s, height: r.height * s))
         case .text(let p, let string):
             let size = Annotation.textSize(string, width: a.width)
             let box = scaled(CGRect(origin: p, size: size), s)

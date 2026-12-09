@@ -125,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .pinToScreen: self?.screenshots?.pin(png: png)
             }
         }
+        panel.onEditImages = { [weak self] pngs in self?.screenshots?.openEditor(pngs: pngs) }
         registerHotKeys()
         NotificationCenter.default.addObserver(forName: .shortcutsChanged, object: nil, queue: .main) { [weak self] note in
             // Settings suspends the shortcuts while it records a new one, so the old one can be typed too.

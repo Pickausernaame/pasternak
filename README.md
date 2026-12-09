@@ -7,7 +7,7 @@
 **A clipboard built for humans. Friendly with AI agents. Made for macOS.**<br>
 History, search and screenshots, local and encrypted. Connect Claude Code, Codex or other agents over MCP and they can read what you copied — never your secrets.
 
-**[pasternak.app](https://pasternak.app)** · [Download](https://github.com/Pickausernaame/pasternak/releases/latest/download/Pasternak.dmg)
+**[pasternak.app](https://pasternak.app)** · [Download](https://pasternak.app/download?utm_source=github&utm_medium=readme)
 
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
@@ -72,7 +72,7 @@ History, search and screenshots, local and encrypted. Connect Claude Code, Codex
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/annotate-dark.png">
   <img src="docs/assets/annotate-light.png" alt="A sign-up form with a pixelated email, a box and arrow on the button, and numbered steps" width="100%">
 </picture>
-<br><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps and pixelation. Agents can draw too.</sub>
+<br><b>Annotate</b><br><sub>Arrows, boxes, text, numbered steps and pixelation, on a background if you like. Agents can draw too.</sub>
 </td>
 </tr>
 <tr>
@@ -156,7 +156,7 @@ Unsigned builds are a new app to macOS every time they change, so after an updat
 | ⌘⇧V | Open history |
 | ⌥⇧4 | Screenshot of an area (Space switches to a window), as ⌘⇧4 in macOS |
 | ⌥⇧3 | Screenshot of the full screen, as ⌘⇧3 |
-| ⌥⇧2 | Screenshot of a window |
+| ⌥⇧2 | Screenshot of a window, centered on a background you pick in Settings › Screenshots |
 | ⌥⇧6 | Scrolling screenshot of a window |
 | ⌥⇧5 | Record an area or a window to MP4; press again or click Stop to finish |
 
@@ -173,10 +173,11 @@ In the history panel:
 | ⌘1…⌘9 | Paste item 1…9 |
 | ⌘P | Pin or unpin |
 | ⌘S | Mark or unmark as secret |
-| ⌘E | Edit an image |
+| ⌘E | Edit an image (several picked images open together) |
 | ⌘⌫ | Delete |
 | Click / double-click an item | Select / paste |
 | Drag an item up | Move it to the front |
+| ⇧-click / ⇧← ⇧→ | Pick several items; Return pastes them in that order (texts as one block, images one by one) |
 | Right-click an item | Pin or Unpin; for images also Edit, Save…, Open in Window |
 
 After a screenshot, a thumbnail appears in the corner: copy, save, edit, open in a window, or drag it into any app.
